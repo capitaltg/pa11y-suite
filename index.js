@@ -14,11 +14,11 @@
 // along with Pa11y Dashboard.  If not, see <http://www.gnu.org/licenses/>.
 'use strict';
 
-const initService = require('pa11y-webservice');
 const kleur = require('kleur');
 
 const config = require('./config');
 const initDashboard = require('./app');
+const db = require('./lib/db');
 
 initDashboard(config, (error, app) => {
 	if (error) {
@@ -29,8 +29,23 @@ initDashboard(config, (error, app) => {
 	setupSignalHandlers(app);
 	logStartup(app);
 	setupErrorLogging(app);
-	startWebservice();
+	setupDatabase();
 });
+
+// Create the dashboard's own (Postgres) tables for flows. Non-fatal: if
+// Postgres isn't reachable the rest of the dashboard still runs; flow pages
+// will report the error until it's available.
+function setupDatabase() {
+	db.migrate()
+		.then(() => db.describe())
+		.then(label => {
+			console.log(kleur.grey('database: %s — schema ready'), label);
+		})
+		.catch(migrateError => {
+			console.error(kleur.yellow('Warning: could not initialise the database (flows unavailable)'));
+			console.error(kleur.grey(migrateError.message));
+		});
+}
 
 // Handle SIGINT and SIGTERM signals so hopefully in-flight requests and
 // Chromium processes are not orphaned on shutdown
@@ -69,25 +84,5 @@ function setupErrorLogging(app) {
 		console.error('');
 		console.error(msg);
 		console.error(kleur.grey(stack.join('\n')));
-	});
-}
-
-// Start webservice unless we're connecting to an already-running external webservice instead
-function startWebservice() {
-	if (typeof config.webservice !== 'object') {
-		return;
-	}
-	const mode = process.env.NODE_ENV;
-	console.log(kleur.underline().cyan('\nPa11y Webservice starting'));
-	initService(config.webservice, (webserviceError, webservice) => {
-		if (webserviceError) {
-			console.error(webserviceError.stack);
-			process.exit(1);
-		}
-		console.log(kleur.cyan('\nPa11y Webservice started'));
-		console.log(kleur.grey('mode:     %s'), mode);
-		console.log(kleur.grey('uri:      %s'), webservice.server.info.uri);
-		console.log(kleur.grey('database: %s'), config.webservice.database);
-		console.log(kleur.grey('cron:     %s'), config.webservice.cron);
 	});
 }

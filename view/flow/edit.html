@@ -1,0 +1,221 @@
+{{!
+This file is part of Pa11y Dashboard.
+
+Pa11y Dashboard is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Pa11y Dashboard is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with Pa11y Dashboard.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{#content "title"}}{{#if isNew}}New flow{{else}}Edit flow{{/if}}{{/content}}
+
+<form class="col-md-12" method="post" action="{{#if isNew}}/flows/new{{else}}{{flow.hrefEdit}}{{/if}}" data-test="flow-form">
+	<div class="legend">
+		<h1 class="h2 crunch-top">{{#if isNew}}New flow{{else}}Edit flow{{/if}}</h1>
+	</div>
+
+	<div class="form-group clearfix">
+		<div class="row">
+			<div class="col-md-8 col-sm-8 col-xs-10">
+				<label class="control-label" for="flow-name">Name</label>
+				<input class="form-control" id="flow-name" type="text" required placeholder="E.g. Application X — main journey" name="name" value="{{flow.name}}"/>
+			</div>
+		</div>
+	</div>
+
+	<div class="form-group clearfix">
+		<div class="row">
+			<div class="col-md-8 col-sm-8 col-xs-10">
+				<label class="control-label" for="flow-start-url">Start URL</label>
+				<input class="form-control" id="flow-start-url" type="url" required pattern="https?:\/\/.+" placeholder="E.g. https://app.example.com/" name="startUrl" value="{{flow.startUrl}}"/>
+				<em>The browser opens here before the first step runs.</em>
+				<label class="checkbox" style="margin-top:.5em">
+					<input type="checkbox" name="reviewLanding" {{#if flow.reviewLanding}}checked{{/if}}{{#if isNew}}checked{{/if}}/> Review this landing page (test the Start URL itself for accessibility)
+				</label>
+				<em>Untick if the Start URL is just the way in (e.g. a login or portal you don't manage) and shouldn't be reviewed.</em>
+			</div>
+		</div>
+	</div>
+
+	<div class="form-group clearfix">
+		<div class="row">
+			<div class="col-md-4 col-sm-4 col-xs-6">
+				<label class="control-label" for="flow-standard">Standard</label>
+				<select class="form-control" id="flow-standard" name="standard">
+					{{#standards}}
+						<option {{#selected}}selected{{/selected}}>{{title}}</option>
+					{{/standards}}
+				</select>
+			</div>
+			<div class="col-md-4 col-sm-4 col-xs-6">
+				<label class="control-label" for="flow-engine">Test engine</label>
+				<select class="form-control" id="flow-engine" name="engine">
+					{{#engines}}
+						<option value="{{value}}" {{#selected}}selected{{/selected}}>{{label}}</option>
+					{{/engines}}
+				</select>
+			</div>
+		</div>
+	</div>
+
+	<h2 class="h4">Steps</h2>
+	<p><em>Each step runs its actions (one per line) in the same browser session, then — if "test accessibility here" is ticked — checks the resulting page. Leave actions empty on the first step to test the start URL as-is. Use the <strong>“Add an action”</strong> picker to build lines without remembering syntax, or type them directly.</em></p>
+
+	<details class="action-help" style="margin-bottom:1em">
+		<summary style="cursor:pointer">Action syntax &amp; examples</summary>
+		<table class="table table-condensed" style="margin-top:.6em">
+			<thead><tr><th scope="col">To…</th><th scope="col">Write</th></tr></thead>
+			<tbody>
+				<tr><td>Click a button/link by its text</td><td><code>click "Sign In"</code></td></tr>
+				<tr><td>Click by CSS selector</td><td><code>click element #login</code></td></tr>
+				<tr><td>Fill in a field</td><td><code>set field #email to you@example.com</code></td></tr>
+				<tr><td>Go to a URL</td><td><code>navigate to https://example.com/login</code></td></tr>
+				<tr><td>Wait for an element to appear</td><td><code>wait for element #dashboard to be visible</code></td></tr>
+				<tr><td>Wait until the page path is…</td><td><code>wait for path to be /home</code></td></tr>
+			</tbody>
+		</table>
+		<p class="text-muted crunch-top">
+			Clicking and waiting need to find an element. <strong>Clicks</strong> can match by visible text (<code>click "Sign In"</code>); <strong>fields and waits</strong> use a CSS selector (e.g. <code>#email</code>, <code>.btn-primary</code>) — right-click an element in your browser and choose “Inspect” to find one.
+			You may also see the older form <code>click element ::-p-text(Sign In)</code> in existing flows — that’s the same as <code>click "Sign In"</code>; the quoted form is just easier to read.
+			Full list: <a href="https://github.com/pa11y/pa11y#actions" target="_blank" rel="noopener">Pa11y action reference</a>.
+		</p>
+	</details>
+
+	<div data-steps>
+		{{#each flow.steps}}
+			<div class="panel panel-default flow-step" data-step>
+				<div class="panel-heading clearfix">
+					<strong>Step <span data-step-num></span></strong>
+					<button type="button" class="btn btn-link btn-sm pull-right" data-remove-step>Remove</button>
+				</div>
+				<div class="panel-body">
+					<div class="form-group">
+						<label class="control-label">Label</label>
+						<input class="form-control" type="text" name="steps[{{@index}}][label]" placeholder="E.g. Landing page" value="{{label}}"/>
+					</div>
+					<div class="form-group">
+						<label class="control-label">Actions to reach this step (one per line)</label>
+						<textarea class="form-control" data-actions name="steps[{{@index}}][actions]" placeholder="E.g. click &quot;Sign In&quot;&#10;set field #email to user@example.com&#10;navigate to https://app.example.com/search">{{actionsText}}</textarea>
+						<div class="action-builder form-inline" style="margin-top:.4em">
+							<select class="form-control input-sm" data-action-type>
+								<option value="">+ Add an action…</option>
+								<option value="click-text">Click on text…</option>
+								<option value="click-css">Click element (CSS selector)…</option>
+								<option value="set-field">Fill a field…</option>
+								<option value="navigate">Go to URL…</option>
+								<option value="wait-element">Wait for element (CSS)…</option>
+								<option value="wait-path">Wait until page path is…</option>
+							</select>
+							<input type="text" class="form-control input-sm" data-action-arg1 style="display:none"/>
+							<input type="text" class="form-control input-sm" data-action-arg2 style="display:none"/>
+							<button type="button" class="btn btn-default btn-sm" data-action-add style="display:none">Add</button>
+						</div>
+					</div>
+					<label class="checkbox">
+						<input type="checkbox" name="steps[{{@index}}][checkpoint]" {{#if checkpoint}}checked{{/if}}/> Test accessibility at this step
+					</label>
+				</div>
+			</div>
+		{{/each}}
+	</div>
+
+	<p><button type="button" class="btn btn-default" data-add-step><span class="glyphicon glyphicon-plus"></span> Add step</button></p>
+
+	<button type="submit" class="btn btn-success">Save flow <span class="glyphicon glyphicon-save"></span></button>
+	<a href="{{#if isNew}}/flows{{else}}{{flow.href}}{{/if}}" class="btn btn-default">Cancel</a>
+</form>
+
+<script>
+(function () {
+	var container = document.querySelector('[data-steps]');
+	var addButton = document.querySelector('[data-add-step]');
+	if (!container || !addButton) { return; }
+	function renumber() {
+		var steps = container.querySelectorAll('[data-step]');
+		for (var i = 0; i < steps.length; i++) {
+			var fields = steps[i].querySelectorAll('[name]');
+			for (var j = 0; j < fields.length; j++) {
+				fields[j].name = fields[j].name.replace(/steps\[\d+\]/, 'steps[' + i + ']');
+			}
+			var num = steps[i].querySelector('[data-step-num]');
+			if (num) { num.textContent = i + 1; }
+		}
+	}
+	addButton.addEventListener('click', function () {
+		var steps = container.querySelectorAll('[data-step]');
+		var clone = steps[steps.length - 1].cloneNode(true);
+		var texts = clone.querySelectorAll('input[type=text], textarea');
+		for (var i = 0; i < texts.length; i++) { texts[i].value = ''; }
+		var checks = clone.querySelectorAll('input[type=checkbox]');
+		for (var k = 0; k < checks.length; k++) { checks[k].checked = true; }
+		container.appendChild(clone);
+		renumber();
+	});
+	container.addEventListener('click', function (event) {
+		if (event.target.closest && event.target.closest('[data-remove-step]')) {
+			var all = container.querySelectorAll('[data-step]');
+			if (all.length > 1) {
+				event.target.closest('[data-step]').remove();
+				renumber();
+			}
+		}
+	});
+
+	// Guided "Add an action" picker: build a valid action line from a dropdown +
+	// inputs so users don't have to remember the syntax. Delegated so it works on
+	// dynamically-added steps too.
+	var ACTIONS = {
+		'click-text': { a1: 'text on the button or link', build: function (v1) { return 'click "' + v1 + '"'; } },
+		'click-css': { a1: 'CSS selector, e.g. #login', build: function (v1) { return 'click element ' + v1; } },
+		'set-field': { a1: 'field CSS selector, e.g. #email', a2: 'value to enter', build: function (v1, v2) { return 'set field ' + v1 + ' to ' + v2; } },
+		'navigate': { a1: 'https://…', build: function (v1) { return 'navigate to ' + v1; } },
+		'wait-element': { a1: 'CSS selector to wait for', build: function (v1) { return 'wait for element ' + v1 + ' to be visible'; } },
+		'wait-path': { a1: '/path, e.g. /dashboard', build: function (v1) { return 'wait for path to be ' + v1; } }
+	};
+	function resetBuilder(builder) {
+		builder.querySelector('[data-action-type]').value = '';
+		['[data-action-arg1]', '[data-action-arg2]', '[data-action-add]'].forEach(function (sel) {
+			var el = builder.querySelector(sel);
+			el.style.display = 'none';
+			if (el.value !== undefined) { el.value = ''; }
+		});
+	}
+	container.addEventListener('change', function (event) {
+		var picker = event.target;
+		if (!picker.matches || !picker.matches('[data-action-type]')) { return; }
+		var builder = picker.closest('.action-builder');
+		var spec = ACTIONS[picker.value];
+		var arg1 = builder.querySelector('[data-action-arg1]');
+		var arg2 = builder.querySelector('[data-action-arg2]');
+		var add = builder.querySelector('[data-action-add]');
+		if (!spec) { arg1.style.display = 'none'; arg2.style.display = 'none'; add.style.display = 'none'; return; }
+		arg1.placeholder = spec.a1 || ''; arg1.value = ''; arg1.style.display = '';
+		if (spec.a2) { arg2.placeholder = spec.a2; arg2.value = ''; arg2.style.display = ''; } else { arg2.style.display = 'none'; }
+		add.style.display = '';
+		arg1.focus();
+	});
+	container.addEventListener('click', function (event) {
+		if (!event.target.closest || !event.target.closest('[data-action-add]')) { return; }
+		var builder = event.target.closest('.action-builder');
+		var spec = ACTIONS[builder.querySelector('[data-action-type]').value];
+		if (!spec) { return; }
+		var v1 = builder.querySelector('[data-action-arg1]').value.trim();
+		var v2 = builder.querySelector('[data-action-arg2]').value.trim();
+		if (!v1 || (spec.a2 && !v2)) { return; }
+		var textarea = builder.closest('[data-step]').querySelector('[data-actions]');
+		var line = spec.build(v1, v2);
+		textarea.value = textarea.value.replace(/\s*$/, '');
+		textarea.value = textarea.value ? (textarea.value + '\n' + line) : line;
+		resetBuilder(builder);
+	});
+
+	renumber();
+})();
+</script>

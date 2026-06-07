@@ -14,29 +14,34 @@
 // along with Pa11y Dashboard.  If not, see <http://www.gnu.org/licenses/>.
 'use strict';
 
+const {Pool} = require('pg');
 const createNavigator = require('./helper/navigate');
-const createWebserviceClient = require('pa11y-webservice-client-node');
 
-const loadFixtures = require('pa11y-webservice/data/fixture/load');
-
+// The dashboard is expected to be already running and pointed at the SAME
+// Postgres database this suite cleans between tests. Start it first, e.g.:
+//   DATABASE_URL=postgres://pa11y:pa11y@127.0.0.1:5432/pa11y_dashboard_test \
+//   PORT=4000 node index.js
 const config = {
 	host: process.env.HOST || '0.0.0.0',
-	port: Number(process.env.PORT) || 4000,
-	noindex: true,
-	readonly: false
+	port: Number(process.env.PORT) || 4000
 };
 
-const webserviceConfig = {
-	database: process.env.WEBSERVICE_DATABASE || 'mongodb://127.0.0.1/pa11y-dashboard-integration-test',
-	host: process.env.WEBSERVICE_HOST || '0.0.0.0',
-	port: Number(process.env.WEBSERVICE_PORT) || 3000,
-	dbOnly: true
-};
+const connectionString = process.env.DATABASE_URL ||
+	process.env.POSTGRES_URL ||
+	'postgres://pa11y:pa11y@127.0.0.1:5432/pa11y_dashboard_test';
+
+const pool = new Pool({connectionString});
+
+// Reset the dashboard's own tables so each test starts from a known state.
+// Truncating flows cascades to flow_runs; manual_results has no FK to flows.
+async function resetData() {
+	await pool.query('TRUNCATE flows, manual_results CASCADE');
+}
 
 async function assertDashboardIsAvailable(baseUrl) {
 	try {
 		const response = await fetch(baseUrl);
-		if (!response.ok) {
+		if (!response.ok && response.status !== 302) {
 			console.error('Service found but returned an error. HTTP status:', response.status);
 			throw Error();
 		}
@@ -48,16 +53,19 @@ async function assertDashboardIsAvailable(baseUrl) {
 
 before(async function() {
 	this.baseUrl = `http://${config.host}:${config.port}`;
-
 	await assertDashboardIsAvailable(this.baseUrl);
-	await loadFixtures('test', webserviceConfig);
 
-	this.webservice = createWebserviceClient(`http://${webserviceConfig.host}:${webserviceConfig.port}/`);
-
+	this.pool = pool;
 	this.last = {};
 	this.navigate = createNavigator(this.baseUrl, this.last);
+
+	await resetData();
 });
 
 afterEach(async function() {
-	await loadFixtures('test', webserviceConfig);
+	await resetData();
+});
+
+after(async function() {
+	await pool.end();
 });

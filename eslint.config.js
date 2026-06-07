@@ -8,7 +8,8 @@ module.exports = defineConfig([
 	configPa11y,
 	{
 		ignores: [
-			'public/js/*'
+			'public/js/*',
+			'vendor/**'
 		]
 	},
 	{
@@ -25,6 +26,14 @@ module.exports = defineConfig([
 		files: ['data/*'],
 		rules: {
 			'max-len': 'off'
+		}
+	},
+	{
+		// The app targets Node >= 20, where global fetch is available.
+		rules: {
+			'n/no-unsupported-features/node-builtins': ['error', {
+				ignores: ['fetch']
+			}]
 		}
 	}
 ]);

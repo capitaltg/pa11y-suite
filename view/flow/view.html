@@ -1,0 +1,106 @@
+{{!
+This file is part of Pa11y Dashboard.
+
+Pa11y Dashboard is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Pa11y Dashboard is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with Pa11y Dashboard.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{#content "title"}}{{flow.name}}{{/content}}
+
+{{#if added}}
+	<div class="col-md-12 clearfix" data-test="alert">
+		<div class="alert alert-success"><button data-dismiss="alert" class="close" type="button" aria-label="Close">×</button><strong>Flow saved.</strong></div>
+	</div>
+{{/if}}
+{{#if running}}
+	<div class="col-md-12 clearfix" data-test="alert">
+		<div class="alert alert-success"><button data-dismiss="alert" class="close" type="button" aria-label="Close">×</button><strong>Flow is running.</strong><p>It walks through every step in one browser session — this can take a little while. Reload to see results.</p></div>
+	</div>
+{{/if}}
+
+<section class="col-md-12">
+	<div class="ruled task-header">
+		<h1 class="h2 crunch-top">{{flow.name}}</h1>
+		<p class="h4"><a href="{{flow.startUrl}}">{{flow.startUrl}}</a> <span class="h5">({{flow.standard}})</span></p>
+		{{#unless readonly}}
+			<p><a href="{{flow.hrefRun}}" class="btn btn-success" data-test="run-flow">Run flow <span class="glyphicon glyphicon-play"></span></a></p>
+			<nav aria-label="flow tools">
+				<ul class="inline-list">
+					<li><a href="{{flow.hrefEdit}}">Edit this flow</a></li>
+					<li>
+						<form action="{{flow.hrefDelete}}" method="post" style="display:inline" onsubmit="return confirm('Delete this flow and all its runs?')">
+							<button type="submit" class="btn btn-link" style="padding:0">Delete this flow</button>
+						</form>
+					</li>
+				</ul>
+			</nav>
+		{{/unless}}
+	</div>
+</section>
+
+<section class="col-md-12">
+	<h2 class="h3">Steps ({{flow.checkpointCount}} checkpoints)</h2>
+	<ol class="flow-steps">
+		{{#each flow.steps}}
+			<li style="margin-bottom:.6em">
+				<strong>{{#if label}}{{label}}{{else}}(unlabelled step){{/if}}</strong>
+				{{#if checkpoint}}<span class="label" style="background:#5cb85c">tested</span>{{else}}<span class="label label-default">navigation only</span>{{/if}}
+				{{#if actions.length}}
+					<ul class="text-muted">
+						{{#each actions}}<li><code>{{this}}</code></li>{{/each}}
+					</ul>
+				{{else}}
+					<div class="text-muted">No actions (tests the page as currently loaded).</div>
+				{{/if}}
+			</li>
+		{{/each}}
+	</ol>
+</section>
+
+<section class="col-md-12">
+	<h2 class="h3">Run history</h2>
+	{{#if runs.length}}
+		<table class="table table-striped">
+			<thead>
+				<tr><th scope="col">Run</th><th scope="col">Status</th><th scope="col">Errors</th><th scope="col">Warnings</th><th scope="col">Notices</th><th scope="col">Report</th></tr>
+			</thead>
+			<tbody>
+				{{#each runs}}
+					<tr>
+						<td><a href="{{href}}">{{date-format createdAt format="DD MMM YYYY, HH:mm"}}</a> <span class="text-muted">({{date-relative createdAt}})</span></td>
+						<td>
+							{{#is status "complete"}}<span class="label label-success">Complete</span>
+							{{else}}{{#is status "failed"}}<span class="label label-danger">Failed</span>
+							{{else}}<span class="label label-info"><span class="glyphicon glyphicon-refresh" aria-hidden="true"></span> In progress…</span>
+							{{/is}}{{/is}}
+						</td>
+						{{#is status "complete"}}
+							<td>{{totals.error}}</td>
+							<td>{{totals.warning}}</td>
+							<td>{{totals.notice}}</td>
+							<td><a href="{{href}}/report">508 / WCAG</a></td>
+						{{else}}
+							<td class="text-muted">—</td>
+							<td class="text-muted">—</td>
+							<td class="text-muted">—</td>
+							<td><span class="text-muted">—</span></td>
+						{{/is}}
+					</tr>
+				{{/each}}
+			</tbody>
+		</table>
+	{{else}}
+		<div class="alert alert-info">
+			<p>This flow hasn't been run yet. Running flows (one browser session through every step) is wired up next.</p>
+		</div>
+	{{/if}}
+</section>

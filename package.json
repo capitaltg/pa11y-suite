@@ -1,8 +1,8 @@
 {
-  "name": "pa11y-dashboard",
+  "name": "pa11y-suite",
   "version": "5.2.0",
   "private": true,
-  "description": "Pa11y Dashboard is a visual web interface to the Pa11y accessibility reporter",
+  "description": "pa11y-suite is a comprehensive accessibility testing toolkit built on Pa11y (axe + HTML CodeSniffer engines, VPAT/conformance reports, regression diffing, crawling, guided manual SC verification, CI/CD API, screenshots, flows)",
   "keywords": [
     "a11y",
     "accessibility",
@@ -30,15 +30,18 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/pa11y/pa11y-dashboard.git"
+    "url": "https://github.com/capitaltg/pa11y-suite.git"
   },
-  "homepage": "https://github.com/pa11y/pa11y-dashboard",
-  "bugs": "https://github.com/pa11y/pa11y-dashboard/issues",
+  "homepage": "https://github.com/capitaltg/pa11y-suite",
+  "bugs": "https://github.com/capitaltg/pa11y-suite/issues",
   "license": "GPL-3.0",
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1063.0",
+    "@aws-sdk/s3-request-presigner": "^3.1063.0",
+    "@electric-sql/pglite": "^0.5.1",
     "body-parser": "~1.20.4",
     "compression": "~1.8.1",
     "express": "~4.22.1",
@@ -50,8 +53,10 @@
     "moment": "~2.30.1",
     "morgan": "~1.10.1",
     "nanoid": "~5.1.7",
-    "pa11y-webservice": "^5.0.1",
-    "pa11y-webservice-client-node": "^5.0.0"
+    "pa11y": "^9.1.1",
+    "pg": "^8.21.0",
+    "pngjs": "^7.0.0",
+    "puppeteer": "^24.40.0"
   },
   "devDependencies": {
     "bower": "^1.8.13",

@@ -5,6 +5,11 @@
 # Dependencies (must be rebuilt inside the container)
 node_modules
 
+# Local runtime data that must not be baked into the image
+.pgdata
+public/screenshots
+.cache
+
 # Tests
 test
 

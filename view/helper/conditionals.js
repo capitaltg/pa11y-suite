@@ -24,4 +24,14 @@ function helper(hbs) {
 			return options.fn(this);
 		}
 	});
+
+	// Strict equality block helper: {{#is a b}}…{{else}}…{{/is}}
+	hbs.registerHelper('is', function(first, second, options) {
+		if (first === second) {
+			// eslint-disable-next-line no-invalid-this
+			return options.fn(this);
+		}
+		// eslint-disable-next-line no-invalid-this
+		return options.inverse(this);
+	});
 }

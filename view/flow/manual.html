@@ -1,0 +1,65 @@
+{{!
+This file is part of Pa11y Dashboard. GPL-3.0. See <http://www.gnu.org/licenses/>.
+}}
+{{#content "title"}}Manual review — {{flow.name}}{{/content}}
+
+{{#if saved}}
+	<div class="col-md-12 clearfix" data-test="alert">
+		<div class="alert alert-success"><button data-dismiss="alert" class="close" type="button" aria-label="Close">×</button><strong>Manual review saved.</strong></div>
+	</div>
+{{/if}}
+
+<section class="col-md-12">
+	<div class="ruled task-header">
+		<p class="crunch-bottom"><a href="{{flow.href}}">&laquo; {{flow.name}}</a></p>
+		<h1 class="h2 crunch-top">Manual review</h1>
+		<p><em>Record a verdict per page per WCAG criterion. These combine with automated findings in the <a href="{{flow.href}}">flow's conformance report</a> (a manual verdict wins). Automated counts from the latest run are shown as a guide.</em></p>
+	</div>
+</section>
+
+{{#unless hasRun}}
+	<div class="col-md-12"><div class="alert alert-info">Run this flow first so each page's criteria (and automated guidance) are available.</div></div>
+{{/unless}}
+
+<form class="col-md-12" method="post" action="/flows/{{flow.id}}/manual" data-test="flow-manual-form">
+	<style>
+		details.manual-page > summary { cursor: pointer; padding: 8px 12px; background: #f5f5f5; border: 1px solid #ddd; border-radius: 4px; margin-top: 1em; }
+	</style>
+	{{#each pages}}
+		<details class="manual-page">
+			<summary class="h4">Page {{inc @index}}: {{label}}</summary>
+			<p class="text-muted" style="margin:.6em 0"><a href="{{url}}">{{url}}</a></p>
+			<table class="table table-condensed table-striped">
+				<thead>
+					<tr><th scope="col">Criterion</th><th scope="col">Level</th><th scope="col">Automated</th><th scope="col">Verdict</th><th scope="col">Notes</th></tr>
+				</thead>
+				<tbody>
+					{{#each rows}}
+						<tr>
+							<td><strong>{{number}}</strong> {{title}}</td>
+							<td>{{level}}</td>
+							<td>
+								{{#if autoError}}<span class="label label-danger">{{autoError}}</span>{{/if}}
+								{{#if autoWarning}}<span class="label label-warning">{{autoWarning}}</span>{{/if}}
+								{{#unless autoError}}{{#unless autoWarning}}<span class="text-muted">—</span>{{/unless}}{{/unless}}
+							</td>
+							<td>
+								<select class="form-control input-sm" name="verdict[{{../index}}][{{number}}]" {{#if ../../readonly}}disabled{{/if}}>
+									<option value="" {{#unless verdict}}selected{{/unless}}>Not evaluated</option>
+									<option value="supports" {{#is verdict "supports"}}selected{{/is}}>Supports</option>
+									<option value="partially" {{#is verdict "partially"}}selected{{/is}}>Partially Supports</option>
+									<option value="does-not" {{#is verdict "does-not"}}selected{{/is}}>Does Not Support</option>
+									<option value="na" {{#is verdict "na"}}selected{{/is}}>Not Applicable</option>
+								</select>
+							</td>
+							<td><input class="form-control input-sm" type="text" name="notes[{{../index}}][{{number}}]" value="{{notes}}" {{#if ../../readonly}}disabled{{/if}}/></td>
+						</tr>
+					{{/each}}
+				</tbody>
+			</table>
+		</details>
+	{{/each}}
+	{{#unless readonly}}
+		{{#if pages.length}}<button type="submit" class="btn btn-success" style="margin-top:1em">Save manual review <span class="glyphicon glyphicon-save"></span></button>{{/if}}
+	{{/unless}}
+</form>

@@ -1,6 +1,6 @@
-# Pa11y Dashboard
+# pa11y-suite
 
-Pa11y Dashboard is a web interface to the [Pa11y][pa11y] accessibility reporter, allowing you to focus on *fixing* issues rather than hunting them down.
+pa11y-suite is a comprehensive web-based accessibility testing toolkit built on the [Pa11y][pa11y] reporter — axe + HTML CodeSniffer engines, VPAT/conformance reports, regression diffing, site crawling, guided manual SC verification, a CI/CD API, screenshots, and multi-step flows. A drop-in superset of and fork from [pa11y/pa11y-dashboard](https://github.com/pa11y/pa11y-dashboard), maintained by [Capital Technology Group](https://capitaltg.com).
 
 ![Version][shield-version]
 [![Node.js version support][shield-node]][info-node]
@@ -12,78 +12,61 @@ Pa11y Dashboard is a web interface to the [Pa11y][pa11y] accessibility reporter,
 
 ---
 
-## Running Pa11y Dashboard
+## Running Pa11y Suite
 
 ### Requirements
 
-- [Node.js][node]: Pa11y Dashboard 5 requires a stable (even-numbered) version of Node.js of 20 or above.
-- [MongoDB][mongodb]: This project depends on Pa11y Webservice, which stores test results in a MongoDB database and expects one to be available and running.
+- [Node.js][node]: Pa11y Suite 5 requires a stable (even-numbered) version of Node.js of 20 or above.
+- **Database:** by default Pa11y Suite runs an **embedded database** (PGlite — PostgreSQL compiled to WASM, in-process) persisted to a local folder, so it works standalone with nothing else to install. For production or multiple replicas, point it at an external [PostgreSQL][postgres] with the `DATABASE_URL` environment variable. Either way the schema is created automatically on startup.
 
-#### Pa11y Dashboard and Linux/Ubuntu
+#### Pa11y Suite and Linux/Ubuntu
 
-Pa11y Dashboard uses Puppeteer, which bundles its own Chromium binary. On some Linux distributions (notably Ubuntu 20.04 and above), this bundled binary may fail to launch because required shared libraries are not installed by default.
+Pa11y Suite uses Puppeteer, which bundles its own Chromium binary. On some Linux distributions (notably Ubuntu 20.04 and above), this bundled binary may fail to launch because required shared libraries are not installed by default.
 
 There are two ways to resolve this:
 
 1. **Install the missing system dependencies** so that the bundled Chromium works. The list of required packages varies by distribution. Refer to [Puppeteer's troubleshooting guide](https://pptr.dev/troubleshooting#chrome-doesnt-launch-on-linux) for the current list.
 
-2. **Use a system-installed Chromium** instead of the bundled one. Install your distribution's Chromium package (e.g. `apt install chromium-browser`) and point Pa11y Dashboard to it via the `executablePath` option in [`chromeLaunchConfig`](#chromelaunchconfig), or the `CHROMIUM_EXECUTABLE` environment variable (e.g. `/usr/bin/chromium-browser`).
+2. **Use a system-installed Chromium** instead of the bundled one. Install your distribution's Chromium package (e.g. `apt install chromium-browser`) and point Pa11y Suite to it via the `executablePath` option in [`chromeLaunchConfig`](#chromelaunchconfig), or the `CHROMIUM_EXECUTABLE` environment variable (e.g. `/usr/bin/chromium-browser`).
 
-### Setting up Pa11y Dashboard
+### Setting up Pa11y Suite
 
-In order to run Pa11y Dashboard, we recommend cloning this repository locally:
+In order to run Pa11y Suite, we recommend cloning this repository locally:
 
 ```sh
-git clone https://github.com/pa11y/pa11y-dashboard.git
+git clone https://github.com/capitaltg/pa11y-suite.git
 ```
 
 Then installing the dependencies:
 
 ```sh
-cd pa11y-dashboard
+cd pa11y-suite
 npm install
 ```
 
-#### Installing MongoDB
+#### Database options
 
-Instructions for installing and running MongoDB are outside the scope of this document. When in doubt, please refer to the [MongoDB installation instructions](https://docs.mongodb.com/manual/installation/) for details of how to install and run MongoDB on your specific operating system. An example of the installation and configuration process for macOS follows.
-
-Pa11y Dashboard uses [MongoDB Node.js Driver][mongodb-package] version 3, which [may not support some features][mongodb-package-compatibility] of MongoDB versions 6 and beyond. We do however test against MongoDB versions 2 to 7, plus the latest major version, which at the time of writing is `8`.
-
-##### Example MongoDB installation for macOS
-
-On recent versions of macOS (10.13 or later), you can use [Homebrew] to install MongoDB Community Edition.
-
-Tap the MongoDB Homebrew Tap:
+**Embedded (default — nothing to install).** If you don't set a database connection string, Pa11y Suite uses an embedded PGlite database persisted to the folder given by `PGLITE_DATA_DIR` (default `.pgdata`). Just run:
 
 ```sh
-brew tap mongodb/brew
+node index.js
 ```
 
-Install a supported Community version of MongoDB:
+Back up or mount that folder (e.g. a Docker volume) to keep your data across restarts. The embedded database is single-process, so it suits a single instance rather than multiple replicas.
+
+**External PostgreSQL (recommended for production / multiple replicas).** Provide a connection string via `DATABASE_URL`. Any reasonably recent PostgreSQL (12+) works:
 
 ```sh
-brew install mongodb-community@8.0
+createdb pa11y
+createuser pa11y --pwprompt
+DATABASE_URL=postgres://pa11y:pa11y@127.0.0.1:5432/pa11y node index.js
 ```
 
-Start the MongoDB server:
+Either way, Pa11y Suite creates its tables (`flows`, `flow_runs`, `manual_results`, `flow_dismissals`) automatically on startup — no manual migration step.
 
-```sh
-brew services start mongodb/brew/mongodb-community@8.0
-```
+#### Configuring Pa11y Suite
 
-Check that the service has started properly:
-
-```console
-$ brew services list
-
-Name              Status  User       Plist
-mongodb-community started pa11y      /Users/pa11y/Library/LaunchAgents/homebrew.mxcl.mongodb-community.plist
-```
-
-#### Configuring Pa11y Dashboard
-
-The last step before being able to run Pa11y Dashboard is to define a configuration for it. This can be done in two ways:
+The last step before being able to run Pa11y Suite is to define a configuration for it. This can be done in two ways:
 
 ##### Option 1: Using environment variables
 
@@ -99,10 +82,7 @@ A more complete example using all available environment variables, as you might 
 PORT=8080 \
 NOINDEX=true \
 READONLY=false \
-WEBSERVICE_DATABASE=mongodb://user:password@mongo-host:27017/pa11y \
-WEBSERVICE_HOST=0.0.0.0 \
-WEBSERVICE_PORT=3000 \
-WEBSERVICE_CRON="0 30 0 * * *" \
+DATABASE_URL=postgres://user:password@postgres-host:5432/pa11y \
 CHROMIUM_FLAGS="--no-sandbox,--disable-setuid-sandbox" \
 node index.js
 ```
@@ -111,7 +91,7 @@ The [available configurations](#configurations) are documented in the next secti
 
 ##### Option 2: Using config files
 
-You can store the configuration for Pa11y Dashboard on a JSON file. You can use a different configuration file for each environment you're planning to run Pa11y Dashboard on. You can choose a specific environment to run the application from by setting the `NODE_ENV` environment variable:
+You can store the configuration for Pa11y Suite on a JSON file. You can use a different configuration file for each environment you're planning to run Pa11y Suite on. You can choose a specific environment to run the application from by setting the `NODE_ENV` environment variable:
 
 ```sh
 NODE_ENV=development node index.js
@@ -138,17 +118,14 @@ The [production example](config/production.sample.json) uses all the existing co
 	"port": 8080,
 	"noindex": true,
 	"readonly": false,
-	"webservice": {
-		"database": "mongodb://user:password@mongo-host:27017/pa11y",
-		"host": "0.0.0.0",
-		"port": 3000,
-		"cron": "0 30 0 * * *",
-		"chromeLaunchConfig": {
-			"args": [
-				"--no-sandbox",
-				"--disable-setuid-sandbox"
-			]
-		}
+	"postgres": {
+		"connectionString": "postgres://user:password@postgres-host:5432/pa11y"
+	},
+	"chromeLaunchConfig": {
+		"args": [
+			"--no-sandbox",
+			"--disable-setuid-sandbox"
+		]
 	}
 }
 ```
@@ -159,22 +136,35 @@ If you run into problems, check the [troubleshooting guide](#troubleshooting).
 
 ### Running in Docker and other containerised environments
 
-Pa11y Dashboard uses Puppeteer to launch a Chromium browser for accessibility testing. If you are running Pa11y Dashboard inside a Docker container, a Kubernetes pod, or any similar containerised environment, you will almost certainly need to pass the `--no-sandbox` and `--disable-setuid-sandbox` flags to Chromium.
+#### Published image (GitHub Container Registry)
+
+A ready-to-run multi-arch image (`linux/amd64` + `linux/arm64`) is published to the GitHub Container Registry by the [`docker-publish`](.github/workflows/docker-publish.yml) workflow on version tags (`v1.2.3`). Pull and run it — by default it uses the embedded database, so nothing else is required:
+
+```sh
+docker pull ghcr.io/<owner>/<repo>:latest
+
+# Standalone (embedded DB) — persist data with a named volume:
+docker run -p 4000:4000 -v pa11y-data:/app/.pgdata ghcr.io/<owner>/<repo>:latest
+
+# Or against an external Postgres (no volume needed):
+docker run -p 4000:4000 -e DATABASE_URL="postgres://user:pass@host:5432/pa11y" ghcr.io/<owner>/<repo>:latest
+```
+
+Replace `<owner>/<repo>` with this repository's path (the image name is `ghcr.io/<owner>/<repo>`). Tags `latest`, the branch name, the semver version, and the commit SHA are published. The image already sets `CHROMIUM_FLAGS` for containers and runs as a non-root user.
+
+To build it yourself: `docker build -t pa11y-suite .` (uses the committed [`Dockerfile`](Dockerfile); see [`Dockerfile.example`](Dockerfile.example) for an annotated starting point to customise).
+
+#### Chromium sandbox flags
+
+Pa11y Suite uses Puppeteer to launch a Chromium browser for accessibility testing. If you are running Pa11y Suite inside a Docker container, a Kubernetes pod, or any similar containerised environment, you will almost certainly need to pass the `--no-sandbox` and `--disable-setuid-sandbox` flags to Chromium.
 
 This is necessary because Chromium relies on Linux user namespaces to sandbox its renderer processes. Disabling Chrome's sandbox with `--no-sandbox` is standard practice in containerised deployments and is safe provided the container runtime's own isolation is in place. The `--disable-setuid-sandbox` flag disables Chrome's older setuid-based sandbox fallback, which requires a setuid-root helper binary that is typically unavailable (and undesirable) in non-root container images.
 
-Set these flags using the `CHROMIUM_FLAGS` environment variable or the `chromeLaunchConfig.args` config file option, as shown in the [configuration examples above](#configuring-pa11y-dashboard).
+Set these flags using the `CHROMIUM_FLAGS` environment variable or the `chromeLaunchConfig.args` config file option, as shown in the [configuration examples above](#configuring-pa11y-suite).
 
 #### Cloud environment considerations
 
-Pa11y Dashboard runs by default an embedded instance of [Pa11y Webservice][pa11y-webservice], which schedules accessibility tests using a cron expression. Each instance of the webservice runs its own independent cron scheduler with no distributed queue.
-
-If you deploy multiple replicas (as is typically the default in most cloud environments) of Pa11y Dashboard with an embedded webservice, every replica will trigger the same scheduled tests independently. This will result in duplicated test runs and duplicated results in the database.
-
-To avoid this, consider one of the following approaches:
-
-- **Limit to a single replica.** If running the embedded webservice, ensure only one replica is active. This is the simplest option but sacrifices availability.
-- **Run the webservice separately.** Deploy [Pa11y Webservice][pa11y-webservice] as a single-instance service and point the dashboard at it by setting [`webservice`](#webservice) to its URL. This way you can scale the dashboard replicas freely without duplicating scheduled tests.
+Pa11y Suite is stateless apart from its PostgreSQL database — runs are triggered on demand (there is no built-in scheduler), and screenshots can be stored on the local filesystem or in S3. To scale horizontally, point every replica at the same PostgreSQL database and, if you need screenshots shared across replicas, configure [S3 storage](#storage) rather than the local filesystem.
 
 #### Example Dockerfile
 
@@ -187,20 +177,30 @@ The example Dockerfile handles the non-obvious parts of containerising a Puppete
 - **Puppeteer cache directory** — Puppeteer downloads Chromium to a cache directory during `npm install`. By default this goes to `~/.cache`, which is outside the application directory and would not survive the `COPY --from=build` step in a multi-stage build. The Dockerfile sets `PUPPETEER_CACHE_DIR` inside the application directory so the Chromium binary is carried over to the final image.
 - **Non-root user** — the application and Chromium run as a non-root user (`pptruser`).
 
-The Dockerfile does **not** include MongoDB. You are expected to provision your database separately (as a managed service, a sidecar container, or however your organisation handles databases) and pass the connection string via the `WEBSERVICE_DATABASE` environment variable.
+The image needs **no external database by default** — it uses the embedded PGlite database. Mount a volume at the data folder (default `/app/.pgdata`, or set `PGLITE_DATA_DIR`) so your data survives container restarts:
 
-**Approach 1 — Dockerfile inside the pa11y-dashboard repo:**
+```sh
+docker run -p 4000:4000 -v pa11y-data:/app/.pgdata pa11y-suite
+```
+
+For production or multiple replicas, run an external PostgreSQL separately and pass `DATABASE_URL` instead (then no volume is needed):
+
+```sh
+docker run -p 4000:4000 -e DATABASE_URL="postgres://user:password@your-postgres-host:5432/pa11y" pa11y-suite
+```
+
+**Approach 1 — Dockerfile inside the pa11y-suite repo:**
 
 If you are building directly from a clone of this repository then the default `COPY . .` instruction in the example Dockerfile will work. The included [`.dockerignore`](.dockerignore) excludes tests, development tooling, and config files from the build context. Copy the example and build:
 
 ```sh
 cp Dockerfile.example Dockerfile
-docker build -t pa11y-dashboard .
+docker build -t pa11y-suite .
 ```
 
 **Approach 2 — Dockerfile in a separate deployment repo:**
 
-If you prefer to keep your deployment configuration (Dockerfile, CI/CD pipeline, manifests) in a separate repository, switch from `COPY . .` to the commented-out `git clone` alternative in the Dockerfile. This clones pa11y-dashboard at a pinned version during the build, keeping your deployment repo independent from the application source code. See the comments in `Dockerfile.example` for instructions.
+If you prefer to keep your deployment configuration (Dockerfile, CI/CD pipeline, manifests) in a separate repository, switch from `COPY . .` to the commented-out `git clone` alternative in the Dockerfile. This clones pa11y-suite at a pinned version during the build, keeping your deployment repo independent from the application source code. See the comments in `Dockerfile.example` for instructions.
 
 **Running the image:**
 
@@ -208,16 +208,14 @@ Pass all configuration via environment variables at runtime. No config files nee
 
 ```sh
 docker run -p 4000:4000 \
-  -e WEBSERVICE_DATABASE="mongodb://user:password@your-mongo-host:27017/pa11y" \
-  -e WEBSERVICE_HOST="0.0.0.0" \
-  -e WEBSERVICE_CRON="0 30 0 * * *" \
+  -e DATABASE_URL="postgres://user:password@your-postgres-host:5432/pa11y" \
   -e CHROMIUM_FLAGS="--no-sandbox,--disable-setuid-sandbox" \
-  pa11y-dashboard
+  pa11y-suite
 ```
 
 ### Configurations
 
-The boot configurations for Pa11y Dashboard are as follows. Look at the sample JSON files in the repo for example usage.
+The boot configurations for Pa11y Suite are as follows. Look at the sample JSON files in the repo for example usage.
 
 #### `port`
 
@@ -229,49 +227,82 @@ The boot configurations for Pa11y Dashboard are as follows. Look at the sample J
 
 #### `readonly`
 
-*(boolean)* If set to `true`, users will not be able to add, delete or run URLs (defaults to `false`). Set via a config file or the `READONLY` environment variable.
+*(boolean)* If set to `true`, users will not be able to create, edit, delete or run flows (defaults to `false`). Set via a config file or the `READONLY` environment variable.
 
 #### `siteMessage`
 
 *(string)* A message to display prominently on the site home page. Defaults to `null`.
 
-#### `webservice`
+#### `postgres`
 
-This can either be an object containing [Pa11y Webservice configurations][pa11y-webservice-config], or a string which is the base URL of a Pa11y Webservice instance you are running separately. If using environment variables, prefix the webservice vars with `WEBSERVICE_`.
+*(object)* Database connection for the dashboard's data (flows, runs, manual verdicts, dismissals).
+- `connectionString` — an external PostgreSQL URL. Set via a config file or the `DATABASE_URL` (or `POSTGRES_URL`) environment variable. **If empty, the dashboard uses the embedded PGlite database** (no external Postgres needed).
+- `embeddedDir` — folder for the embedded database when no connection string is set. Defaults to `.pgdata`; override with the `PGLITE_DATA_DIR` environment variable. Mount this as a volume to persist data in containers.
+
+#### `storage`
+
+*(object)* Where screenshots and their metadata are stored. Defaults to the local filesystem (`public/screenshots`). To share screenshots across replicas, set `SCREENSHOT_STORAGE=s3` and provide `SCREENSHOT_S3_BUCKET`, `SCREENSHOT_S3_REGION` (or `AWS_REGION`), and optionally `SCREENSHOT_S3_PREFIX`, `SCREENSHOT_S3_ENDPOINT` (for S3-compatible stores), and `SCREENSHOT_S3_URL_EXPIRY`.
 
 #### `chromeLaunchConfig`
 
-Configuration for the Chromium instance launched by Pa11y. When using a config file, this is an object nested under `webservice`:
+Configuration for the Chromium instance launched by Pa11y for flow runs and the `/api/run` endpoint. When using a config file, this is a top-level object:
 
 ```json
-"webservice": {
-	"chromeLaunchConfig": {
-		"args": ["--no-sandbox", "--disable-setuid-sandbox"],
-		"executablePath": "/usr/bin/chromium"
-	}
+"chromeLaunchConfig": {
+	"args": ["--no-sandbox", "--disable-setuid-sandbox"],
+	"executablePath": "/usr/bin/chromium"
 }
 ```
 
 When using environment variables, the following options are available:
 
 - `CHROMIUM_FLAGS`: A comma-separated list of flags to pass to Chromium. For example, `--no-sandbox,--disable-setuid-sandbox`.
-- `CHROMIUM_EXECUTABLE`: The path to a Chromium executable to use instead of Puppeteer's bundled binary. See [Pa11y Dashboard and Linux/Ubuntu](#pa11y-dashboard-and-linuxubuntu) for when this is needed.
+- `CHROMIUM_EXECUTABLE`: The path to a Chromium executable to use instead of Puppeteer's bundled binary. See [Pa11y Suite and Linux/Ubuntu](#pa11y-suite-and-linuxubuntu) for when this is needed.
+
+## CI/CD gating (JSON API)
+
+The dashboard exposes a JSON endpoint for running a single URL on demand and gating a build on the result. It responds `200` when the error count is at or below the threshold and `422` when it's over, so a CI step can fail on HTTP status alone.
+
+```
+GET|POST /api/run
+  url        (required)  the page to test
+  standard   WCAG2A | WCAG2AA (default) | WCAG2AAA | Section508
+  engine     axe (default) | htmlcs | both
+  threshold  max allowed errors before failing (default 0)
+  full       1 to include the individual issues in the response
+```
+
+Example:
+
+```sh
+curl --fail-with-body "http://localhost:4000/api/run?url=https://example.com/&engine=both&threshold=0"
+```
+
+A passing response looks like:
+
+```json
+{ "url": "https://example.com/", "standard": "WCAG2AA", "engine": "both",
+  "threshold": 0, "counts": { "total": 12, "error": 0, "warning": 4, "notice": 8 }, "pass": true }
+```
+
+A minimal GitHub Action is provided in [`examples/github-action.yml`](examples/github-action.yml).
+
+> **Note:** like the rest of the dashboard, `/api/run` is unauthenticated — restrict it at the network layer if the dashboard is publicly reachable.
 
 ## Contributing
 
-There are many ways to contribute to Pa11y Dashboard, we cover these in the [contributing guide](CONTRIBUTING.md) for this repo.
-
-If you're ready to contribute some code, you'll need to clone the repo and get set up as outlined in the [setup guide](#setting-up-pa11y-dashboard). You'll then need to start the application in test mode with:
+If you're ready to contribute some code, you'll need to clone the repo and get set up as outlined in the [setup guide](#setting-up-pa11y-suite). The integration tests run against a live dashboard backed by a throwaway PostgreSQL database (they truncate it between tests), so start the dashboard pointed at a dedicated test database first:
 
 ```sh
-NODE_ENV=test node index.js
+DATABASE_URL=postgres://pa11y:pa11y@127.0.0.1:5432/pa11y_dashboard_test \
+PORT=4000 node index.js
 ```
 
-You'll now be able to run the following commands:
+You'll now be able to run the following commands (the test command points the suite at the same database):
 
 ```sh
 npm run lint   # Lint the code
-npm test       # Run all tests
+DATABASE_URL=postgres://pa11y:pa11y@127.0.0.1:5432/pa11y_dashboard_test npm test
 ```
 
 To compile the client-side JavaScript and CSS, you'll need the following commands. Compiled code is committed to the repository.
@@ -285,50 +316,29 @@ make uglify  # Compile and uglify the client-side JavaScript
 
 ### Common issues
 
-- `500` errors or `Could not connect to pa11y-webservice` messages are often related to MongoDB. Ensure that you have the [appropriate version of MongoDB](#installing-mongodb) installed, and that it's running - it doesn't always start automatically.
-- Error messages saying that pa11y-webservice isn't running may be due to dependency installation problems. Try deleting your `pa11y-dashboard/node_modules` directory and running `npm install` again.
+- `500` errors or "flows unavailable" warnings on startup are usually a database problem. Ensure PostgreSQL is running and reachable at your `DATABASE_URL`, and that the user has permission to create tables in the target database.
+- If Chromium fails to launch (flow runs fail immediately), see [Pa11y Suite and Linux/Ubuntu](#pa11y-suite-and-linuxubuntu) — you may need system libraries or a `CHROMIUM_EXECUTABLE` path.
 
 ### Create a new issue
 
-Check the [issue tracker][issues] for similar issues before creating a new one. If the problem that you're experiencing is not covered by one of the existing issues, you can [create a new issue][issues-create]. Please include your node.js and MongoDB version numbers, and your operating system, as well as any information that may be useful in debugging the issue.
-
-## Support and migration
-
-> [!NOTE]
-> We maintain a [migration guide](MIGRATION.md) to help you migrate between major versions.
-
-When we release a new major version we will continue to support the previous major version for 6 months. This support will be limited to fixes for critical bugs and security issues. If you're opening an issue related to this project, please mention the specific version that the issue affects.
-
-The following table lists the major versions available and, for each previous major version, its end-of-support date, and its final minor version released.
-
-| Major version | Last minor release | Node.js support             | Support end date |
-| :------------ | :----------------- | :-------------------------- | :--------------- |
-| `5`           |                    | `20`, `22`, `24`            | ✅ Current major version |
-| `4`           | `4.2`              | `12`, `14`, `16`, `18`, `20`| May 2026         |
-| `3`           | `3.3`              | `8`, `10`                   | May 2022         |
-| `2`           | `2.4`              | `4`, `6`                    | January 2020     |
-| `1`           | `1.12`             | `0.10`, `0.12`, `4`, `6`    | December 2016    |
+Check the [issue tracker][issues] for similar issues before creating a new one. If the problem that you're experiencing is not covered by one of the existing issues, you can [create a new issue][issues-create]. Please include your node.js and PostgreSQL version numbers, and your operating system, as well as any information that may be useful in debugging the issue.
 
 ## License
 
-Pa11y Dashboard is licensed under the [GNU General Public License 3.0][info-license].  
+Pa11y Suite is licensed under the [GNU General Public License 3.0][info-license].  
 Copyright &copy; 2016-2025, Team Pa11y and contributors
 
-[homebrew]: https://brew.sh/
-[issues]: https://github.com/pa11y/pa11y-dashboard/issues?utf8=%E2%9C%93&q=is%3Aissue
-[issues-create]: https://github.com/pa11y/pa11y-dashboard/issues/new
-[mongodb]: http://www.mongodb.org/
-[mongodb-package]: https://www.npmjs.com/package/mongodb
-[mongodb-package-compatibility]: https://docs.mongodb.com/drivers/node/current/compatibility
+[issues]: https://github.com/pa11y/pa11y-suite/issues?utf8=%E2%9C%93&q=is%3Aissue
+[issues-create]: https://github.com/pa11y/pa11y-suite/issues/new
+[postgres]: https://www.postgresql.org/
 [node]: http://nodejs.org/
 [pa11y]: https://github.com/pa11y/pa11y
-[pa11y-webservice-config]: https://github.com/pa11y/webservice#configurations
 
 [info-node]: package.json
-[info-build]: https://github.com/pa11y/pa11y-dashboard/actions/workflows/tests.yml
+[info-build]: https://github.com/pa11y/pa11y-suite/actions/workflows/tests.yml
 [info-license]: LICENSE
 
-[shield-version]: https://img.shields.io/github/package-json/v/pa11y/pa11y-dashboard.svg
-[shield-node]: https://img.shields.io/node/v/pa11y/pa11y-dashboard.svg
-[shield-build]: https://github.com/pa11y/pa11y-dashboard/actions/workflows/tests.yml/badge.svg
+[shield-version]: https://img.shields.io/github/package-json/v/pa11y/pa11y-suite.svg
+[shield-node]: https://img.shields.io/node/v/pa11y/pa11y-suite.svg
+[shield-build]: https://github.com/pa11y/pa11y-suite/actions/workflows/tests.yml/badge.svg
 [shield-license]: https://img.shields.io/badge/license-GPL%203.0-blue.svg

@@ -1,0 +1,302 @@
+{{!
+This file is part of Pa11y Dashboard.
+
+Pa11y Dashboard is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Pa11y Dashboard is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with Pa11y Dashboard.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{#content "title"}}{{flow.name}} — run{{/content}}
+
+<style>
+	.screenshot-box { pointer-events: none; opacity: .5; transition: opacity .08s ease; }
+	.screenshot-figure.has-active .screenshot-box { opacity: .12; }
+	.screenshot-figure.has-active .screenshot-box.is-active { opacity: 1; }
+	.screenshot-box.is-active { opacity: 1; outline: 2px solid #fff; box-shadow: 0 0 0 4px rgba(0, 0, 0, .55); z-index: 30; }
+	.screenshot-box-num { pointer-events: auto; cursor: pointer; }
+	.screenshot-legend { margin-top: 1em; padding-left: 0; list-style: none; }
+	.screenshot-legend li { padding: 4px 6px; border-radius: 4px; cursor: pointer; }
+	.screenshot-legend li:hover, .screenshot-legend li:focus, .screenshot-legend li.is-active { background: #eaf0ff; outline: none; }
+	.screenshot-legend code { word-break: break-all; }
+	.screenshot-box-num { pointer-events: auto; cursor: pointer; }
+	.screenshot-box-tip { display: none; position: absolute; top: 0; left: 0; margin-top: 18px; z-index: 40; width: 280px; max-width: 60vw; padding: 8px 10px; background: rgba(20, 20, 20, .95); color: #fff; font: 13px/1.45 sans-serif; text-align: left; border-radius: 4px; white-space: normal; pointer-events: none; box-shadow: 0 2px 10px rgba(0, 0, 0, .5); }
+	.screenshot-box.is-active .screenshot-box-tip { display: block; pointer-events: auto; -webkit-user-select: text; user-select: text; }
+	.screenshot-box-tip code { color: #8cd0ff; word-break: break-all; -webkit-user-select: all; user-select: all; }
+	.screenshot-box.is-hidden, .screenshot-legend li.is-hidden { display: none; }
+	.screenshot-filter { margin: .6em 0; }
+	.screenshot-filter label { margin-right: 1em; font-weight: normal; cursor: pointer; }
+	.flow-step-panel { margin-bottom: 1.5em; }
+	details.flow-screenshot-toggle > summary { cursor: pointer; display: inline-block; padding: 8px 12px; background: #f5f5f5; border: 1px solid #ddd; border-radius: 4px; list-style: none; }
+	details.flow-screenshot-toggle > summary::-webkit-details-marker { display: none; }
+	details.flow-screenshot-toggle > summary:hover { background: #ececec; }
+	details.flow-screenshot-toggle > summary::before { content: '\25B6'; display: inline-block; margin-right: .5em; color: #888; }
+	details.flow-screenshot-toggle[open] > summary::before { content: '\25BC'; }
+	details.flow-findings-toggle > summary { cursor: pointer; display: inline-block; padding: 8px 12px; background: #f5f5f5; border: 1px solid #ddd; border-radius: 4px; list-style: none; }
+	details.flow-findings-toggle > summary::-webkit-details-marker { display: none; }
+	details.flow-findings-toggle > summary:hover { background: #ececec; }
+	details.flow-findings-toggle > summary::before { content: '\25B6'; display: inline-block; margin-right: .5em; color: #888; }
+	details.flow-findings-toggle[open] > summary::before { content: '\25BC'; }
+</style>
+
+<section class="col-md-12">
+	<div class="ruled task-header clearfix">
+		<p class="crunch-bottom"><a href="{{flow.href}}">&laquo; {{flow.name}}</a></p>
+		<div class="pull-right" style="margin-top:.5em">
+			<a href="{{flow.href}}/runs/{{run.id}}/report" class="btn btn-primary btn-sm" data-test="flow-report">508 / WCAG report <span class="glyphicon glyphicon-list-alt" aria-hidden="true"></span></a>
+			{{#unless readonly}}<a href="{{flow.href}}/manual" class="btn btn-default btn-sm">Manual review <span class="glyphicon glyphicon-edit" aria-hidden="true"></span></a>{{/unless}}
+		</div>
+		<h1 class="h2 crunch-top">Run — {{date-format run.createdAt format="DD MMM YYYY, HH:mm"}}</h1>
+		<p class="h4">
+			{{#is run.status "complete"}}
+				Status: <strong>Complete</strong> &mdash;
+				<span class="label" style="background:#d0021b">{{run.totals.error}} errors</span>
+				<span class="label" style="background:#f5a623">{{run.totals.warning}} warnings</span>
+				<span class="label" style="background:#4a90d9">{{run.totals.notice}} notices</span>
+				across all steps
+			{{else}}{{#is run.status "failed"}}
+				Status: <span class="label label-danger">Failed</span>
+			{{else}}
+				Status: <span class="label label-info"><span class="glyphicon glyphicon-refresh" aria-hidden="true"></span> In progress…</span>
+				<span class="h5 text-muted">findings appear once the run finishes — reload to refresh.</span>
+			{{/is}}{{/is}}
+		</p>
+		{{#if run.error}}
+			<div class="alert alert-danger"><strong>This run failed:</strong> {{run.error}}</div>
+		{{/if}}
+	</div>
+</section>
+
+{{#each run.steps}}
+	<section class="col-md-12 flow-step-panel">
+		<div class="panel {{#if checkpoint}}panel-default{{else}}panel-info{{/if}}">
+			<div class="panel-heading">
+				<strong>Step {{inc @index}}: {{#if label}}{{label}}{{else}}(unlabelled){{/if}}</strong>
+				{{#if checkpoint}}
+					<span class="pull-right">
+						<span class="label" style="background:#d0021b">{{counts.error}} E</span>
+						<span class="label" style="background:#f5a623">{{counts.warning}} W</span>
+						<span class="label" style="background:#4a90d9">{{counts.notice}} N</span>
+					</span>
+				{{else}}
+					<span class="pull-right text-muted">navigation only</span>
+				{{/if}}
+			</div>
+			<div class="panel-body">
+				<p class="crunch-top"><a href="{{url}}">{{url}}</a></p>
+				{{#if checkpoint}}
+					{{#if diff.hasPrevious}}
+						<div class="flow-step-diff" style="margin-bottom:1em">
+							{{#if diff.changed}}
+								<p class="crunch-bottom">
+									<span class="label label-danger">{{diff.newCount}} new</span>
+									<span class="label label-success">{{diff.fixedCount}} fixed</span>
+									<span class="text-muted">{{diff.unchangedCount}} unchanged since {{date-format diff.previousDate format="DD MMM YYYY, HH:mm"}}</span>
+								</p>
+								{{#if diff.newIssues.length}}
+									<details>
+										<summary class="text-danger">New findings ({{diff.newCount}}{{#if diff.newTruncated}}, showing 50{{/if}})</summary>
+										<ul class="crunch-top">
+											{{#each diff.newIssues}}
+												<li><strong>{{type}}</strong> {{message}} <code>{{selector}}</code></li>
+											{{/each}}
+										</ul>
+									</details>
+								{{/if}}
+								{{#if diff.fixedIssues.length}}
+									<details>
+										<summary class="text-success">Fixed findings ({{diff.fixedCount}}{{#if diff.fixedTruncated}}, showing 50{{/if}})</summary>
+										<ul class="crunch-top">
+											{{#each diff.fixedIssues}}
+												<li><strong>{{type}}</strong> {{message}} <code>{{selector}}</code></li>
+											{{/each}}
+										</ul>
+									</details>
+								{{/if}}
+							{{else}}
+								<p class="crunch-bottom text-muted">No change since {{date-format diff.previousDate format="DD MMM YYYY, HH:mm"}} ({{diff.unchangedCount}} finding(s) carried over).</p>
+							{{/if}}
+						</div>
+					{{/if}}
+					{{#if screenshotUrl}}
+						<details class="flow-screenshot-toggle">
+							<summary>Screenshot &amp; {{boxes.length}} pinned finding(s)</summary>
+							{{#if boxes.length}}
+								<div class="screenshot-filter" data-figure="{{figureId}}">
+									Show:
+									<label><input type="checkbox" class="screenshot-filter-type" value="error" checked/> <span style="color:#d0021b">Errors</span> ({{typeCounts.error.located}} of {{typeCounts.error.total}})</label>
+									<label><input type="checkbox" class="screenshot-filter-type" value="warning" checked/> <span style="color:#f5a623">Warnings</span> ({{typeCounts.warning.located}} of {{typeCounts.warning.total}})</label>
+									<label><input type="checkbox" class="screenshot-filter-type" value="notice" checked/> <span style="color:#4a90d9">Notices</span> ({{typeCounts.notice.located}} of {{typeCounts.notice.total}})</label>
+								</div>
+							{{/if}}
+							<div class="screenshot-figure" data-figure="{{figureId}}" style="position:relative;display:inline-block;max-width:100%;line-height:0;margin-top:.6em">
+								<img class="img-responsive img-thumbnail" src="{{screenshotUrl}}" alt="Screenshot of {{url}} during the run" loading="lazy" style="display:block;max-width:100%"/>
+								{{#each boxes}}
+									<span class="screenshot-box" data-box="{{index}}" data-type="{{type}}" style="{{style}}">
+										<span class="screenshot-box-num" style="position:absolute;top:0;left:0;transform:translate(-50%,-50%);min-width:16px;height:16px;line-height:16px;padding:0 4px;border-radius:8px;background:{{color}};color:#fff;font:bold 11px/16px sans-serif;text-align:center;white-space:nowrap">{{index}}</span>
+										<span class="screenshot-box-tip"><strong>#{{index}} &middot; {{type}}</strong><br/>{{message}}<br/><code>{{selector}}</code>{{#if contrast}}<br/>{{#if contrast.indeterminate}}<strong style="color:#ffd479">Contrast: needs review</strong>{{#if contrast.reason}}<br/><span style="opacity:.85">{{contrast.reason}}</span>{{/if}}{{else}}<strong style="color:{{#if contrast.pass}}#8cff9e{{else}}#ff9c9c{{/if}}">Contrast {{contrast.ratio}}:1</strong> — {{#if contrast.pass}}passes{{else}}fails{{/if}} {{contrast.required}}:1{{#if contrast.measured}} <span style="opacity:.7">(from screenshot)</span>{{/if}}<br/><span style="opacity:.85">{{contrast.foreground}} on {{contrast.background}}</span>{{/if}}{{/if}}</span>
+									</span>
+								{{/each}}
+							</div>
+							{{#if boxes.length}}
+								<ol class="screenshot-legend" data-figure="{{figureId}}">
+									{{#each boxes}}
+										<li data-box="{{index}}" data-type="{{type}}" tabindex="0">
+											<span style="display:inline-block;min-width:16px;height:16px;line-height:16px;padding:0 4px;border-radius:8px;background:{{color}};color:#fff;font:bold 11px/16px sans-serif;text-align:center">{{index}}</span>
+											<strong>{{type}}</strong> — {{message}}
+											<br/><code>{{selector}}</code>
+											{{#if contrast}}<br/>{{#if contrast.indeterminate}}<span class="label label-warning">contrast: needs review</span> <span class="text-muted">{{contrast.reason}}</span>{{else}}<span class="label label-{{#if contrast.pass}}success{{else}}danger{{/if}}">contrast {{contrast.ratio}}:1</span> <span class="text-muted">{{#if contrast.pass}}passes{{else}}fails{{/if}} {{contrast.required}}:1{{#if contrast.measured}}, from screenshot{{/if}} — {{contrast.foreground}} on {{contrast.background}}</span>{{/if}}{{/if}}
+										</li>
+									{{/each}}
+								</ol>
+							{{/if}}
+							{{#if unlocated}}
+								<p><em>{{unlocated}} finding(s) couldn't be pinned to the screenshot.</em></p>
+							{{/if}}
+							<p><a href="{{screenshotUrl}}" target="_blank" rel="noopener">Open full-size screenshot</a></p>
+						</details>
+					{{else}}
+						<p class="text-muted">No screenshot captured for this step.</p>
+					{{/if}}
+					<details class="flow-findings-toggle" style="margin-top:1em" id="findings">
+						<summary>All findings on this page</summary>
+						{{#each findings}}
+							{{#if this.length}}
+								<h4 class="h5" style="margin-top:1em">{{@key}}s ({{this.length}})</h4>
+								<ul>
+									{{#each this}}
+										<li style="margin-bottom:.6em">
+											{{#if criterion}}<span class="label label-default">{{criterion}}</span> {{/if}}{{message}}
+											{{#if selector}}<br/><code>{{selector}}</code>{{/if}}
+											{{#if runner}} <span class="text-muted">[{{runner}}]</span>{{/if}}
+											{{#unless @root.readonly}}
+												<form method="post" action="/flows/{{@root.flow.id}}/runs/{{@root.run.id}}/dismiss" class="form-inline" style="margin-top:.2em">
+													<input type="hidden" name="stepIndex" value="{{stepIndex}}"/>
+													<input type="hidden" name="key" value="{{key}}"/>
+													<input type="text" class="form-control input-sm" name="reason" placeholder="reason (required)" required style="width:15em"/>
+													<button type="submit" class="btn btn-default btn-xs">Not an issue — dismiss</button>
+												</form>
+											{{/unless}}
+										</li>
+									{{/each}}
+								</ul>
+							{{/if}}
+						{{/each}}
+					</details>
+					{{#if dismissedCount}}
+						<details class="flow-findings-toggle" style="margin-top:1em">
+							<summary>Dismissed ({{dismissedCount}})</summary>
+							<p class="text-muted" style="margin-top:.6em">Marked "not an issue" — excluded from the counts above, and kept dismissed on future runs.</p>
+							<ul>
+								{{#each dismissed}}
+									<li style="margin-bottom:.6em">
+										<span class="label label-default">{{type}}</span>
+										{{#if criterion}}<span class="label label-default">{{criterion}}</span> {{/if}}{{message}}
+										{{#if selector}}<br/><code>{{selector}}</code>{{/if}}
+										{{#if reason}}<br/><em class="text-muted">Reason: {{reason}}</em>{{/if}}
+										{{#unless @root.readonly}}
+											<form method="post" action="/flows/{{@root.flow.id}}/runs/{{@root.run.id}}/restore" style="display:inline;margin-left:.4em">
+												<input type="hidden" name="stepIndex" value="{{stepIndex}}"/>
+												<input type="hidden" name="key" value="{{key}}"/>
+												<button type="submit" class="btn btn-link btn-xs">Restore</button>
+											</form>
+										{{/unless}}
+									</li>
+								{{/each}}
+							</ul>
+						</details>
+					{{/if}}
+				{{else}}
+					{{#if screenshotUrl}}
+						<details class="flow-screenshot-toggle">
+							<summary>Screenshot (navigation only — not reviewed)</summary>
+							<img class="img-responsive img-thumbnail" src="{{screenshotUrl}}" alt="Screenshot of {{url}}" loading="lazy" style="display:block;max-width:100%;margin-top:.6em"/>
+							<p class="crunch-bottom" style="margin-top:.4em"><a href="{{screenshotUrl}}" target="_blank" rel="noopener">Open full-size screenshot</a></p>
+						</details>
+					{{/if}}
+				{{/if}}
+			</div>
+		</div>
+	</section>
+{{/each}}
+
+<script>
+(function () {
+	var figures = document.querySelectorAll('.screenshot-figure[data-figure]');
+	for (var f = 0; f < figures.length; f++) {
+		wireFigure(figures[f]);
+	}
+	function wireFigure(fig) {
+		var key = fig.getAttribute('data-figure');
+		var legend = document.querySelector('.screenshot-legend[data-figure="' + key + '"]');
+		if (!legend) { return; }
+		var pinned = null;
+		function clearAll() {
+			fig.classList.remove('has-active');
+			var actives = fig.querySelectorAll('.screenshot-box.is-active');
+			for (var i = 0; i < actives.length; i++) { actives[i].classList.remove('is-active'); }
+			var rows = legend.querySelectorAll('li.is-active');
+			for (var j = 0; j < rows.length; j++) { rows[j].classList.remove('is-active'); }
+		}
+		function show(n) {
+			clearAll();
+			var box = fig.querySelector('.screenshot-box[data-box="' + n + '"]');
+			if (box) { box.classList.add('is-active'); fig.classList.add('has-active'); }
+			var row = legend.querySelector('li[data-box="' + n + '"]');
+			if (row) { row.classList.add('is-active'); }
+		}
+		function restore() { if (pinned !== null) { show(pinned); } else { clearAll(); } }
+		function toggle(n) { pinned = (pinned === n) ? null : n; restore(); }
+		var rows = legend.querySelectorAll('li[data-box]');
+		for (var k = 0; k < rows.length; k++) {
+			bindRow(rows[k]);
+		}
+		function bindRow(li) {
+			var n = li.getAttribute('data-box');
+			li.addEventListener('mouseenter', function () { show(n); });
+			li.addEventListener('mouseleave', restore);
+			li.addEventListener('focus', function () { show(n); });
+			li.addEventListener('blur', restore);
+			li.addEventListener('click', function () { toggle(n); });
+			li.addEventListener('keydown', function (event) {
+				if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggle(n); }
+			});
+		}
+		var badges = fig.querySelectorAll('.screenshot-box[data-box]');
+		for (var m = 0; m < badges.length; m++) {
+			bindBadge(badges[m]);
+		}
+		function bindBadge(boxEl) {
+			var n = boxEl.getAttribute('data-box');
+			var badge = boxEl.querySelector('.screenshot-box-num');
+			if (!badge) { return; }
+			badge.addEventListener('mouseenter', function () { show(n); });
+			badge.addEventListener('mouseleave', restore);
+			badge.addEventListener('click', function () { toggle(n); });
+		}
+		var filters = document.querySelectorAll('.screenshot-filter[data-figure="' + key + '"] .screenshot-filter-type');
+		function applyFilter() {
+			var active = {};
+			for (var a = 0; a < filters.length; a++) { active[filters[a].value] = filters[a].checked; }
+			var typed = fig.querySelectorAll('.screenshot-box[data-type]');
+			for (var t = 0; t < typed.length; t++) {
+				typed[t].classList.toggle('is-hidden', !active[typed[t].getAttribute('data-type')]);
+			}
+			var lrows = legend.querySelectorAll('li[data-type]');
+			for (var r = 0; r < lrows.length; r++) {
+				lrows[r].classList.toggle('is-hidden', !active[lrows[r].getAttribute('data-type')]);
+			}
+		}
+		for (var q = 0; q < filters.length; q++) {
+			filters[q].addEventListener('change', applyFilter);
+		}
+	}
+})();
+</script>

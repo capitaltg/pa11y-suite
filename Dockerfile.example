@@ -12,7 +12,9 @@
 #
 # What you still need to provide:
 #
-# - A MongoDB instance (external; NOT included in this image)
+# - A database: none required by default (an embedded PGlite database is used,
+#   persisted to /app/.pgdata — mount a volume there to keep data). For
+#   production/multi-replica, set DATABASE_URL to an external PostgreSQL instead.
 # - Runtime configuration via environment variables (see README.md)
 #
 # Adapt this file to your needs. Common customisations include:

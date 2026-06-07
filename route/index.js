@@ -14,19 +14,11 @@
 // along with Pa11y Dashboard.  If not, see <http://www.gnu.org/licenses/>.
 'use strict';
 
-const presentTask = require('../view/presenter/task');
-
+// Flows are the dashboard's primary concept, so the home page is the flow list.
+// (Single-page testing is now a one-step flow.) The legacy single-URL list lived
+// here; it is retired with the Mongo webservice.
 module.exports = function index(app) {
-	app.express.get('/', (request, response, next) => {
-		app.webservice.tasks.get({lastres: true}, (error, tasks) => {
-			if (error) {
-				return next(error);
-			}
-			response.render('index', {
-				tasks: tasks.map(presentTask),
-				deleted: (typeof request.query.deleted !== 'undefined'),
-				isHomePage: true
-			});
-		});
+	app.express.get('/', (request, response) => {
+		response.redirect('/flows');
 	});
 };

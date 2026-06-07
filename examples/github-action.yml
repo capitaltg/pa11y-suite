@@ -1,0 +1,22 @@
+# Example GitHub Action: fail a build when accessibility errors are found.
+#
+# This calls a running Pa11y Dashboard's /api/run endpoint. Point PA11Y_URL at
+# your dashboard and TARGET_URL at the page (or preview deploy) to test.
+# `curl --fail-with-body` exits non-zero on the 422 the endpoint returns when
+# the error count exceeds the threshold, failing the job.
+
+name: Accessibility
+on: [pull_request]
+
+jobs:
+  a11y:
+    runs-on: ubuntu-latest
+    env:
+      PA11Y_URL: https://pa11y.internal.example.com
+      TARGET_URL: https://staging.example.com/
+    steps:
+      - name: Check accessibility (axe + HTML_CodeSniffer, 0 errors allowed)
+        run: |
+          curl --fail-with-body --silent --show-error \
+            "${PA11Y_URL}/api/run?url=${TARGET_URL}&engine=both&threshold=0&full=1" \
+            | tee a11y-result.json

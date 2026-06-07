@@ -33,7 +33,7 @@ along with Pa11y Dashboard.  If not, see <http://www.gnu.org/licenses/>.
 						</nav>
 					{{/unless}}
 					{{#if mainResult}}
-						<div class="date">Last run: <strong>{{date-format mainResult.date format="DD MMM YYYY"}}</strong></div>
+						<div class="date">Last run: <strong>{{date-format mainResult.date format="DD MMM YYYY, HH:mm"}}</strong></div>
 					{{else}}
 						<div class="date">Not yet run</div>
 					{{/if}}

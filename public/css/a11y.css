@@ -1,0 +1,14 @@
+/* Accessibility fixes layered over the compiled theme (site.min.css).
+ * Kept as plain CSS so they don't require a LESS rebuild. */
+
+/* WCAG 1.4.1 Use of Color: links sitting inside heading/body text must be
+ * distinguishable by more than colour, so underline the header logo link. */
+.header h1 a,
+.header .h1 a {
+	text-decoration: underline;
+}
+
+/* Keep the primary nav links clearly link-like too. */
+.main-nav a {
+	text-decoration: underline;
+}

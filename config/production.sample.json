@@ -2,16 +2,20 @@
 	"port": 8080,
 	"noindex": true,
 	"readonly": false,
-	"webservice": {
-		"database": "mongodb://user:password@mongo-host:27017/pa11y",
-		"host": "0.0.0.0",
-		"port": 3000,
-		"cron": "0 30 0 * * *",
-		"chromeLaunchConfig": {
-			"args": [
-				"--no-sandbox",
-				"--disable-setuid-sandbox"
-			]
+	"postgres": {
+		"connectionString": "postgres://user:password@postgres-host:5432/pa11y"
+	},
+	"chromeLaunchConfig": {
+		"args": ["--no-sandbox", "--disable-setuid-sandbox"]
+	},
+	"storage": {
+		"driver": "local",
+		"s3": {
+			"bucket": "my-pa11y-screenshots",
+			"region": "us-east-1",
+			"prefix": "screenshots",
+			"endpoint": "",
+			"signedUrlExpiry": 3600
 		}
 	}
 }

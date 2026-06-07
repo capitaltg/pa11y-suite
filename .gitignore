@@ -102,3 +102,11 @@ Temporary Items
 # Config files (ignore credentials, keep samples)
 config/*.json
 !config/*.sample.json
+
+# Generated accessibility screenshots and their metadata (per-run PNG/JSON).
+# Keep the directory itself but never commit captures.
+public/screenshots/*
+!public/screenshots/.gitignore
+
+# Embedded PGlite database (standalone / no external Postgres)
+.pgdata/

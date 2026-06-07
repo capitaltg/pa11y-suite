@@ -1,0 +1,83 @@
+{{!
+This file is part of Pa11y Dashboard.
+
+Pa11y Dashboard is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Pa11y Dashboard is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with Pa11y Dashboard.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{#content "title"}}Flows{{/content}}
+
+<div class="col-md-12 clearfix">
+	{{#unless readonly}}
+		<a href="/flows/new" class="btn btn-success pull-right" data-test="new-flow">New Flow <span class="glyphicon glyphicon-plus"></span></a>
+	{{/unless}}
+	<h1 class="h2 crunch-top">Flows</h1>
+	<p class="crunch-top"><em>A flow tests one or more pages in a single browser session — log in once, then walk through landing, search, etc., checking accessibility at each step. A single page is just a one-step flow.</em></p>
+</div>
+
+{{#if added}}
+	<div class="col-md-12 clearfix" data-test="alert">
+		<div class="alert alert-success"><button data-dismiss="alert" class="close" type="button" aria-label="Close">×</button><strong>Flow saved.</strong></div>
+	</div>
+{{/if}}
+{{#if deleted}}
+	<div class="col-md-12 clearfix" data-test="alert">
+		<div class="alert alert-info"><button data-dismiss="alert" class="close" type="button" aria-label="Close">×</button><strong>Flow deleted.</strong></div>
+	</div>
+{{/if}}
+
+<div class="col-md-12 clearfix">
+	{{#if flows.length}}
+		<table class="table table-striped" data-test="flow-list">
+			<thead>
+				<tr>
+					<th scope="col">Flow</th>
+					<th scope="col">Standard</th>
+					<th scope="col">Checkpoints</th>
+					<th scope="col">Latest run</th>
+				</tr>
+			</thead>
+			<tbody>
+				{{#each flows}}
+					<tr>
+						<td><a href="{{href}}">{{name}}</a><br/><span class="text-muted">{{startUrl}}</span></td>
+						<td>{{standard}}</td>
+						<td>{{checkpointCount}}</td>
+						<td>
+							{{#if latestRun}}
+								{{#is latestRun.status "complete"}}
+									<span class="label" style="background:#d0021b">{{latestRun.totals.error}}</span>
+									<span class="label" style="background:#f5a623">{{latestRun.totals.warning}}</span>
+									<span class="label" style="background:#4a90d9">{{latestRun.totals.notice}}</span>
+									<span class="text-muted">{{date-relative latestRun.createdAt}}</span>
+								{{else}}{{#is latestRun.status "failed"}}
+									<span class="label label-danger">Failed</span>
+									<span class="text-muted">{{date-relative latestRun.createdAt}}</span>
+								{{else}}
+									<span class="label label-info"><span class="glyphicon glyphicon-refresh" aria-hidden="true"></span> In progress…</span>
+									<span class="text-muted">{{date-relative latestRun.createdAt}}</span>
+								{{/is}}{{/is}}
+							{{else}}
+								<span class="text-muted">Not yet run</span>
+							{{/if}}
+						</td>
+					</tr>
+				{{/each}}
+			</tbody>
+		</table>
+	{{else}}
+		<div class="alert alert-info">
+			<h2 class="h4 crunch-top">No flows yet</h2>
+			<p>Flows let you test a multi-page journey (with login, clicks, and navigation) in a single browser session.{{#unless readonly}} <a href="/flows/new">Create your first flow</a>.{{/unless}}</p>
+		</div>
+	{{/if}}
+</div>

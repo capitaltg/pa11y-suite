@@ -16,7 +16,6 @@
 
 const bodyParser = require('body-parser');
 const compression = require('compression');
-const createClient = require('pa11y-webservice-client-node');
 const {EventEmitter} = require('events');
 const express = require('express');
 const hbs = require('express-hbs');
@@ -31,16 +30,10 @@ module.exports = initApp;
 function initApp(config, callback) {
 	config = defaultConfig(config);
 
-	let webserviceUrl = config.webservice;
-	if (typeof webserviceUrl === 'object') {
-		webserviceUrl = `http://${webserviceUrl.host}:${webserviceUrl.port}/`;
-	}
-
 	const app = new EventEmitter();
 
 	app.express = express();
 	app.server = http.createServer(app.express);
-	app.webservice = createClient(webserviceUrl);
 
 	loadMiddleware(app);
 
@@ -135,30 +128,17 @@ function loadViewEngine(app, config) {
 }
 
 function loadRoutes(app, config) {
-	// Health check endpoint (must be registered before task routes
-	// to avoid the ID parameter matching '/health' as a task ID)
+	// Health check endpoint.
 	require('./route/health')(app);
 
-	// Because there's some overlap between the different routes,
-	//  they have to be loaded in a specific order in order to avoid
-	//  passing mongo the wrong id which would result in
-	//  "ObjectID generation failed." errors (e.g. #277)
+	// '/' redirects to the flow list (the dashboard's primary concept).
 	require('./route/index')(app);
-	require('./route/result/download')(app);
+	// JSON API for CI (runs a URL via pa11y directly) and screenshot serving.
+	require('./route/api')(app);
+	require('./route/screenshot')(app);
 
-	if (!config.readonly) {
-		require('./route/new')(app);
-		require('./route/task/delete')(app);
-		require('./route/task/run')(app);
-		require('./route/task/edit')(app);
-		require('./route/task/ignore')(app);
-		require('./route/task/unignore')(app);
-	}
-
-	// Needs to be loaded after `/route/new`
-	require('./route/task/index')(app);
-	// Needs to be loaded after `/route/task/edit`
-	require('./route/result/index')(app);
+	// Flows are the only stateful concept; everything lives under /flows.
+	require('./route/flow')(app, config);
 }
 
 function loadErrorHandling(app, config, callback) {
@@ -169,7 +149,7 @@ function loadErrorHandling(app, config, callback) {
 	app.express.use((error, request, response, next) => {
 		/* eslint no-unused-vars: 'off' */
 		if (error.code === 'ECONNREFUSED') {
-			error = new Error('Could not connect to Pa11y Webservice');
+			error = new Error('Could not connect to the database (PostgreSQL)');
 		}
 		app.emit('route-error', error);
 		if (process.env.NODE_ENV !== 'production') {

@@ -17,4 +17,4 @@ For a bug report, please use the template below. To keep the backlog clean and a
 
 ## Environment
 
-_Please specify the versions of Pa11y Dashboard, MongoDB, and Node.js that can be sued to reproduce this issue._
+_Please specify the versions of Pa11y Dashboard, PostgreSQL, and Node.js that can be used to reproduce this issue._

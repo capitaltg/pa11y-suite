@@ -25,30 +25,49 @@ if (fs.existsSync(jsonPath)) {
 } else if (fs.existsSync(jsPath)) {
 	module.exports = require(jsPath);
 } else {
-	const webserviceConfig = {
-		database: env('WEBSERVICE_DATABASE', 'mongodb://localhost/pa11y-webservice'),
-		host: env('WEBSERVICE_HOST', '0.0.0.0'),
-		port: Number(env('WEBSERVICE_PORT', '3000')),
-		cron: env('WEBSERVICE_CRON', false)
+	// Puppeteer launch options for the headless browser that drives flow runs and
+	// the /api/run endpoint. Override the executable / flags via env.
+	const chromeLaunchConfig = {
+		args: ['--no-sandbox', '--disable-setuid-sandbox']
 	};
-
 	const chromiumFlags = env('CHROMIUM_FLAGS', undefined);
 	const chromiumExecutable = env('CHROMIUM_EXECUTABLE', undefined);
-	if (chromiumFlags || chromiumExecutable) {
-		webserviceConfig.chromeLaunchConfig = {};
-		if (chromiumFlags) {
-			webserviceConfig.chromeLaunchConfig.args = chromiumFlags.split(',');
-		}
-		if (chromiumExecutable) {
-			webserviceConfig.chromeLaunchConfig.executablePath = chromiumExecutable;
-		}
+	if (chromiumFlags) {
+		chromeLaunchConfig.args = chromiumFlags.split(',');
+	}
+	if (chromiumExecutable) {
+		chromeLaunchConfig.executablePath = chromiumExecutable;
 	}
 
 	module.exports = {
 		port: Number(env('PORT', '4000')),
 		noindex: env('NOINDEX', 'true') === 'true',
 		readonly: env('READONLY', 'false') === 'true',
-		webservice: env('WEBSERVICE_URL', webserviceConfig)
+		chromeLaunchConfig,
+		// Database for the dashboard's own data (flows/journeys, runs, verdicts).
+		// If no connection string is given, the dashboard uses an embedded
+		// PGlite (Postgres-in-WASM) database persisted to `embeddedDir` — so it
+		// runs standalone (e.g. `docker run`) with no external Postgres. Set
+		// DATABASE_URL to use an external Postgres instead.
+		postgres: {
+			connectionString: env('DATABASE_URL', env('POSTGRES_URL', '')),
+			embeddedDir: env('PGLITE_DATA_DIR', '.pgdata')
+		},
+		// Where screenshot images and their metadata are stored. Defaults to the
+		// local filesystem (public/screenshots); set SCREENSHOT_STORAGE=s3 for
+		// persistence/scalability across instances.
+		storage: {
+			driver: env('SCREENSHOT_STORAGE', 'local'),
+			s3: {
+				bucket: env('SCREENSHOT_S3_BUCKET', undefined),
+				region: env('SCREENSHOT_S3_REGION', env('AWS_REGION', undefined)),
+				prefix: env('SCREENSHOT_S3_PREFIX', 'screenshots'),
+				// Optional: custom endpoint for S3-compatible stores (MinIO, R2…).
+				endpoint: env('SCREENSHOT_S3_ENDPOINT', undefined),
+				// Seconds a served screenshot URL stays valid.
+				signedUrlExpiry: Number(env('SCREENSHOT_S3_URL_EXPIRY', '3600'))
+			}
+		}
 	};
 }
 

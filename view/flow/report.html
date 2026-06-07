@@ -1,0 +1,68 @@
+{{!
+This file is part of Pa11y Dashboard. GPL-3.0. See <http://www.gnu.org/licenses/>.
+}}
+{{#content "title"}}Conformance report — {{flow.name}}{{/content}}
+
+<style>
+	@media print { .no-print { display: none !important; } header, nav, footer { display: none !important; } }
+	.conformance-table td, .conformance-table th { vertical-align: middle; }
+	.sc-level { font-size: 85%; color: #555; }
+</style>
+
+<section class="col-md-12">
+	<div class="ruled task-header">
+		<p class="crunch-bottom no-print"><a href="{{flow.href}}">&laquo; {{flow.name}}</a></p>
+		<h1 class="h2 crunch-top">Accessibility conformance report</h1>
+		<p class="h4">{{flow.name}} <span class="h5">— {{conformance.standard}}, run {{date-format run.createdAt format="DD MMM YYYY, HH:mm"}}</span></p>
+	</div>
+	<div class="alert alert-info">
+		<p class="crunch-top"><strong>Flow-level summary.</strong> Each criterion below takes the <em>worst</em> result across all pages in the flow, combining automated findings with any manual verdicts. Automated testing flags problems but can't prove conformance — "Needs manual review" rows need a human verdict (see <a href="{{flow.href}}/manual">Manual review</a>).</p>
+		<p class="crunch-bottom">
+			<span class="label label-success">{{conformance.summary.supports}} Supports</span>
+			<span class="label label-warning">{{conformance.summary.partially}} Partially</span>
+			<span class="label label-danger">{{conformance.summary.fail}} Does Not Support</span>
+			<span class="label label-default">{{conformance.summary.na}} N/A</span>
+			<span class="label label-warning">{{conformance.summary.review}} Needs review</span>
+			<span class="label label-default">{{conformance.summary.pending}} Needs manual review</span>
+		</p>
+	</div>
+	<p class="no-print">
+		<button type="button" class="btn btn-default btn-sm" onclick="window.print()">Print / Save as PDF <span class="glyphicon glyphicon-print"></span></button>
+	</p>
+
+	<h2 class="h3">Flow rollup (worst across {{conformance.steps.length}} page(s))</h2>
+	<table class="table table-bordered table-condensed conformance-table">
+		<thead>
+			<tr><th scope="col">Success criterion</th><th scope="col">Level</th><th scope="col">Conformance</th></tr>
+		</thead>
+		<tbody>
+			{{#each conformance.rollup}}
+				<tr><td><strong>{{number}}</strong> {{title}}</td><td class="sc-level">{{level}}</td><td><span class="label label-{{statusClass}}">{{status}}</span></td></tr>
+			{{/each}}
+		</tbody>
+	</table>
+</section>
+
+{{#each conformance.steps}}
+	<section class="col-md-12">
+		<h2 class="h3">Page {{inc @index}}: {{label}}</h2>
+		<p class="text-muted crunch-top">{{url}}</p>
+		<table class="table table-bordered table-condensed conformance-table">
+			<thead>
+				<tr><th scope="col">Criterion</th><th scope="col">Level</th><th scope="col" class="text-right">E</th><th scope="col" class="text-right">W</th><th scope="col" class="text-right">N</th><th scope="col">Conformance</th></tr>
+			</thead>
+			<tbody>
+				{{#each conformance.rows}}
+					<tr>
+						<td><strong>{{number}}</strong> {{title}}</td>
+						<td class="sc-level">{{level}}</td>
+						<td class="text-right">{{error}}</td>
+						<td class="text-right">{{warning}}</td>
+						<td class="text-right">{{notice}}</td>
+						<td><span class="label label-{{statusClass}}">{{status}}</span>{{#is source "manual"}} <span class="sc-level">(manual)</span>{{/is}}</td>
+					</tr>
+				{{/each}}
+			</tbody>
+		</table>
+	</section>
+{{/each}}
