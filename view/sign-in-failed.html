@@ -1,0 +1,9 @@
+<div class="col-md-8">
+	<h1>Sign-in failed</h1>
+	{{#if denied}}
+		<p class="h4">Your account isn't allowed to use this dashboard. Ask an administrator to give you access.</p>
+	{{else}}
+		<p class="h4">The sign-in attempt didn't complete, possibly because it expired.</p>
+	{{/if}}
+	<p class="h4"><a href="/login">Try signing in again</a></p>
+</div>

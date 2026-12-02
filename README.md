@@ -259,6 +259,28 @@ When using environment variables, the following options are available:
 - `CHROMIUM_FLAGS`: A comma-separated list of flags to pass to Chromium. For example, `--no-sandbox,--disable-setuid-sandbox`.
 - `CHROMIUM_EXECUTABLE`: The path to a Chromium executable to use instead of Puppeteer's bundled binary. See [Pa11y Suite and Linux/Ubuntu](#pa11y-suite-and-linuxubuntu) for when this is needed.
 
+#### `oidc`
+
+*(object)* Require users to sign in through an OpenID Connect identity provider (Microsoft Entra ID, Okta, Google, Keycloak, …). **Login is off unless `issuerBaseURL` is set**; once it is, the other settings below are required (the dashboard refuses to start without them) and every page — including `/api/run` and locally stored screenshots — needs a signed-in user (the app's own styles and scripts stay public so the sign-in pages render). OIDC environment variables apply even when you use a config file, unless that file has its own `oidc` section. Only `/health` stays public, for liveness probes. Anyone your identity provider lets sign in to the app gets access, so control who can use the dashboard through the app's user/group assignment in the IdP.
+
+| Setting | Environment variable | Description |
+| --- | --- | --- |
+| `issuerBaseURL` | `OIDC_ISSUER_URL` | The IdP's issuer URL (its `/.well-known/openid-configuration` is fetched from here), e.g. `https://login.microsoftonline.com/<tenant-id>/v2.0` |
+| `clientID` | `OIDC_CLIENT_ID` | Client (application) ID registered with the IdP |
+| `clientSecret` | `OIDC_CLIENT_SECRET` | Client secret for that registration |
+| `baseURL` | `OIDC_BASE_URL` | Public URL users reach the dashboard on, e.g. `https://pa11y.example.com` |
+| `secret` | `OIDC_SESSION_SECRET` | At least 32 random characters, used to encrypt the session cookie (e.g. `openssl rand -hex 32`). Changing it signs everyone out. |
+| `scope` | `OIDC_SCOPE` | Optional; defaults to `openid profile email` |
+| `clientAuthMethod` | `OIDC_CLIENT_AUTH_METHOD` | Optional; how the client secret is sent to the token endpoint: `client_secret_basic` (default) or `client_secret_post`. Match your IdP's client registration — a mismatch shows up after sign-in as "server responded with a challenge in the WWW-Authenticate HTTP Header". |
+| `idpLogout` | `OIDC_IDP_LOGOUT` | Optional; defaults to `true`. "Sign out" also ends the IdP session. Set to `false` for IdPs that don't publish an `end_session_endpoint` (e.g. Google); otherwise sign-out falls back to a local sign-out and logs a warning. |
+
+When registering the app with your IdP, use the authorization-code flow with a confidential client (one with a client secret; PKCE is always used on top) and add:
+
+- **Redirect URI:** `<baseURL>/callback`
+- **Post-logout redirect URI:** `<baseURL>/signed-out` (a public "You have signed out" page, so users aren't silently signed straight back in)
+
+Sessions are kept in an encrypted cookie (1-day rolling, 7-day maximum), so no session store is needed and multiple replicas work without sticky sessions. If `baseURL` is `https://`, the cookie is marked `Secure`.
+
 ## CI/CD gating (JSON API)
 
 The dashboard exposes a JSON endpoint for running a single URL on demand and gating a build on the result. It responds `200` when the error count is at or below the threshold and `422` when it's over, so a CI step can fail on HTTP status alone.
@@ -287,7 +309,7 @@ A passing response looks like:
 
 A minimal GitHub Action is provided in [`examples/github-action.yml`](examples/github-action.yml).
 
-> **Note:** like the rest of the dashboard, `/api/run` is unauthenticated — restrict it at the network layer if the dashboard is publicly reachable.
+> **Note:** `/api/run` is unauthenticated unless [OIDC login](#oidc) is enabled, in which case it requires a signed-in browser session and returns `401` otherwise. This means CI gating (including the example GitHub Action) doesn't work with login turned on. Without login, restrict it at the network layer if the dashboard is publicly reachable.
 
 ## Contributing
 

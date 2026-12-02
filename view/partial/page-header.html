@@ -21,6 +21,12 @@ along with Pa11y Dashboard.  If not, see <http://www.gnu.org/licenses/>.
 				<a href="/">pa11y-suite</a> -
 				<span class="h3">your automated accessibility testing pal</span>
 			{{#if isHomePage}}</h1>{{else}}</div>{{/if}}
+			{{#if currentUser}}
+				<p class="user-session">
+					Signed in as <strong>{{currentUser}}</strong> &middot;
+					<a href="/logout">Sign out</a>
+				</p>
+			{{/if}}
 		</div>
 	</div>
 </header>

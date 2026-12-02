@@ -36,7 +36,7 @@
   "bugs": "https://github.com/capitaltg/pa11y-suite/issues",
   "license": "GPL-3.0",
   "engines": {
-    "node": ">=20"
+    "node": "^20.19.0 || >=22.12.0"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1063.0",
@@ -46,6 +46,7 @@
     "compression": "~1.8.1",
     "express": "~4.22.1",
     "express-hbs": "~2.5.0",
+    "express-openid-connect": "^3.4.0",
     "http-headers": "~3.0.2",
     "kleur": "~4.1.5",
     "lodash.groupby": "~4.6.0",
@@ -70,7 +71,8 @@
   },
   "scripts": {
     "start": "node index.js",
-    "test": "npm run test:integration",
+    "test": "npm run test:unit && npm run test:integration",
+    "test:unit": "mocha 'test/unit/**/*.js' --recursive --timeout 10000",
     "test:integration": "mocha 'test/integration/**/*.js' --recursive --timeout 20000 --slow 4000",
     "lint": "eslint ."
   }

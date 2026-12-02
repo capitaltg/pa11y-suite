@@ -12,3 +12,13 @@
 .main-nav a {
 	text-decoration: underline;
 }
+
+/* Signed-in user and sign-out link (shown when OIDC login is enabled). */
+.header .user-session {
+	margin: 0;
+	padding-bottom: 8px;
+	text-align: right;
+}
+.header .user-session a {
+	text-decoration: underline;
+}

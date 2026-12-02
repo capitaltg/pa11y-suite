@@ -19,6 +19,7 @@ const kleur = require('kleur');
 const config = require('./config');
 const initDashboard = require('./app');
 const db = require('./lib/db');
+const {isEnabled: isAuthEnabled} = require('./lib/auth');
 
 initDashboard(config, (error, app) => {
 	if (error) {
@@ -69,6 +70,19 @@ function logStartup(app) {
 	console.log(kleur.underline().magenta('\nPa11y Dashboard started'));
 	console.log(kleur.grey('mode:               %s'), mode);
 	console.log(kleur.grey('uri (intended):     %s'), `http://localhost:${config.port}/`);
+	console.log(
+		kleur.grey('login:              %s'),
+		isAuthEnabled(config.oidc) ?
+			`OIDC (${config.oidc.issuerBaseURL})` :
+			'disabled (no OIDC_ISSUER_URL)'
+	);
+	const oidcEnvVars = Object.keys(process.env).filter(name => name.startsWith('OIDC_'));
+	if (!isAuthEnabled(config.oidc) && oidcEnvVars.length) {
+		console.warn(kleur.yellow(
+			`Warning: login is DISABLED but ${oidcEnvVars.join(', ')} ${oidcEnvVars.length > 1 ? 'are' : 'is'} set` +
+			' — set OIDC_ISSUER_URL (or the oidc.issuerBaseURL config value) to enable it'
+		));
+	}
 	console.log(
 		kleur.grey(`uri (actual, ${dashboardAddress.family}): %s`),
 		`http://${dashboardAddress.address}:${dashboardAddress.port}/`

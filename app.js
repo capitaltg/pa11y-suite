@@ -24,6 +24,7 @@ const {nanoid} = require('nanoid');
 const http = require('http');
 const path = require('path');
 const pkg = require('./package.json');
+const {loadAuth} = require('./lib/auth');
 
 module.exports = initApp;
 
@@ -35,7 +36,11 @@ function initApp(config, callback) {
 	app.express = express();
 	app.server = http.createServer(app.express);
 
-	loadMiddleware(app);
+	try {
+		loadMiddleware(app, config);
+	} catch (error) {
+		return callback(error);
+	}
 
 	// View engine
 	loadViewEngine(app, config);
@@ -57,7 +62,7 @@ function defaultConfig(config) {
 	return config;
 }
 
-function loadMiddleware(app) {
+function loadMiddleware(app, config) {
 	app.express.use(compression());
 
 	// Adds an ID to every request, used later for logging
@@ -78,9 +83,28 @@ function loadMiddleware(app) {
 	const endLog = '[:date[iso] #:id] Completed :status :res[content-length] in :response-time ms';
 	app.express.use(morgan(endLog));
 
-	// Public files
-	app.express.use(express.static(path.join(__dirname, 'public'), {
-		maxAge: (process.env.NODE_ENV === 'production' ? 604800000 : 0)
+	// App assets (styles, scripts, fonts) are served before login so the
+	// signed-out and sign-in-failed pages render without starting a login.
+	const publicDir = path.join(__dirname, 'public');
+	const maxAge = (process.env.NODE_ENV === 'production' ? 604800000 : 0);
+	for (const dir of ['css', 'js', 'fonts']) {
+		app.express.use(`/${dir}`, express.static(path.join(publicDir, dir), {maxAge}));
+	}
+	app.express.get('/favicon.png', (request, response) => {
+		response.sendFile(path.join(publicDir, 'favicon.png'), {maxAge});
+	});
+
+	// OIDC login (when configured). Mounted before the remaining static files
+	// so locally stored screenshots aren't reachable without signing in.
+	const authEnabled = loadAuth(app.express, config.oidc);
+
+	// Remaining public files (screenshots). Behind login, they must not be
+	// kept by shared caches or reused from the browser cache after sign-out.
+	app.express.use(express.static(publicDir, {
+		maxAge,
+		setHeaders: authEnabled ?
+			response => response.setHeader('Cache-Control', 'private, no-store') :
+			undefined
 	}));
 
 	// General express config

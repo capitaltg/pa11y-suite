@@ -21,9 +21,9 @@ const jsonPath = `./config/${environment}.json`;
 const jsPath = `./config/${environment}.js`;
 
 if (fs.existsSync(jsonPath)) {
-	module.exports = require(jsonPath);
+	module.exports = withEnvOidc(require(jsonPath));
 } else if (fs.existsSync(jsPath)) {
-	module.exports = require(jsPath);
+	module.exports = withEnvOidc(require(jsPath));
 } else {
 	// Puppeteer launch options for the headless browser that drives flow runs and
 	// the /api/run endpoint. Override the executable / flags via env.
@@ -44,6 +44,8 @@ if (fs.existsSync(jsonPath)) {
 		noindex: env('NOINDEX', 'true') === 'true',
 		readonly: env('READONLY', 'false') === 'true',
 		chromeLaunchConfig,
+		oidc: oidcFromEnv(),
+
 		// Database for the dashboard's own data (flows/journeys, runs, verdicts).
 		// If no connection string is given, the dashboard uses an embedded
 		// PGlite (Postgres-in-WASM) database persisted to `embeddedDir` — so it
@@ -68,6 +70,37 @@ if (fs.existsSync(jsonPath)) {
 				signedUrlExpiry: Number(env('SCREENSHOT_S3_URL_EXPIRY', '3600'))
 			}
 		}
+	};
+}
+
+// OIDC login. Leave OIDC_ISSUER_URL unset to run without login; once it's
+// set, the other values are required and every page except /health needs a
+// signed-in user.
+function oidcFromEnv() {
+	return {
+		issuerBaseURL: env('OIDC_ISSUER_URL', ''),
+		clientID: env('OIDC_CLIENT_ID', ''),
+		clientSecret: env('OIDC_CLIENT_SECRET', ''),
+		// Public URL of this dashboard, e.g. https://pa11y.example.com
+		baseURL: env('OIDC_BASE_URL', ''),
+		// Encrypts the session cookie; at least 32 random characters.
+		secret: env('OIDC_SESSION_SECRET', ''),
+		scope: env('OIDC_SCOPE', 'openid profile email'),
+		// Client_secret_basic (default) or client_secret_post, to match the
+		// IdP's client registration.
+		clientAuthMethod: env('OIDC_CLIENT_AUTH_METHOD', ''),
+		// Also sign out of the IdP; set to false for IdPs without an
+		// end_session_endpoint (e.g. Google).
+		idpLogout: env('OIDC_IDP_LOGOUT', 'true') !== 'false'
+	};
+}
+
+// Login settings in the environment still apply when a config file is used,
+// so a file without an `oidc` section can't silently turn login off.
+function withEnvOidc(fileConfig) {
+	return {
+		...fileConfig,
+		oidc: fileConfig.oidc || oidcFromEnv()
 	};
 }
 
