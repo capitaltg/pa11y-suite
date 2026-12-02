@@ -46,6 +46,7 @@ COPY . .
 FROM node:24-slim
 
 RUN apt-get -qq update \
+    && DEBIAN_FRONTEND=noninteractive apt-get -yqq --no-install-recommends upgrade \
     && DEBIAN_FRONTEND=noninteractive apt-get -yqq --no-install-recommends install \
         ca-certificates \
         chromium \
@@ -53,6 +54,12 @@ RUN apt-get -qq update \
         fonts-liberation \
         fonts-noto-color-emoji \
     && rm -rf /var/lib/apt/lists/*
+
+# The app only needs `node` at runtime. Drop the base image's bundled npm,
+# npx and corepack: they're never used here and carry their own vulnerable
+# dependencies (e.g. tar) that image scanners flag.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+        /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 
 RUN groupadd -r pa11y && useradd -r -g pa11y -G audio,video -m -d /home/pa11y pa11y
 
