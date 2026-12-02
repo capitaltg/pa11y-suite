@@ -1,16 +1,23 @@
 name: Publish Docker image
 
 # Builds the production Docker image (./Dockerfile) and pushes it to the GitHub
-# Container Registry (ghcr.io/<owner>/<repo>). Runs on version tags (v1.2.3)
-# only, and can be triggered manually.
+# Container Registry (ghcr.io/<owner>/<repo>). Runs on every push to main
+# (refreshing :latest, which production deploys), on version tags (v1.2.3),
+# and manually. Only publishes once lint and tests pass.
 on:
   push:
+    branches:
+      - main
     tags:
       - 'v*'
   workflow_dispatch:
 
 jobs:
+  tests:
+    uses: ./.github/workflows/tests.yml
+
   publish:
+    needs: tests
     runs-on: ubuntu-latest
     permissions:
       contents: read
