@@ -75,5 +75,10 @@
     "test:unit": "mocha 'test/unit/**/*.js' --recursive --timeout 10000",
     "test:integration": "mocha 'test/integration/**/*.js' --recursive --timeout 20000 --slow 4000",
     "lint": "eslint ."
+  },
+  "overrides": {
+    "get-uri": {
+      "basic-ftp": "^6.2.6"
+    }
   }
 }
